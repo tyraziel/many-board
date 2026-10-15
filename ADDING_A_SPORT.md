@@ -263,6 +263,7 @@ page. Don't change the variable names.
     <option value="default">Default</option>
     <option value="stadium">Stadium</option>
     <option value="field">Field</option>
+    <option value="bright">Bright</option>
   </select>
   <span id="conn-status" class="conn-status connected">
     <span class="conn-dot"></span>Connected
@@ -402,8 +403,15 @@ Fenway-style manual scoreboard (`view=scoreboard`) and a digital table
 }
 ```
 
-Override for `[data-theme="stadium"]` and `[data-theme="field"]`. Copy the
-blocks from an existing page; only adjust values, not property names.
+Override for `[data-theme="stadium"]`, `[data-theme="field"]`, and
+`[data-theme="bright"]`. Copy the blocks from an existing page; only adjust
+values, not property names.
+
+`bright` is a light theme (warm cream background, near-black text) meant for
+daytime or conference/projector viewing where the dark themes read poorly.
+Its `--text-bright` is black, not white — it's the highest-contrast value
+against a *light* background, mirroring how white is highest-contrast
+against the dark themes' backgrounds.
 
 Sport-semantic colors are **hardcoded** (not themed):
 - Ball/pitch: `#3498db`
@@ -427,7 +435,9 @@ the theme naturally matches:
 ```
 
 This ensures the view is always usable and looks purpose-built in the most
-thematically appropriate theme.
+thematically appropriate theme. `bright` usually needs no override of its
+own — since the view already falls back to CSS vars, it inherits the light
+palette automatically and stays readable on a projector.
 
 ### Stat routing: batting vs. fielding team
 
