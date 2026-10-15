@@ -53,6 +53,21 @@
       --text-bright: #ffffff;
       --highlight:   #7dff8a;
     }
+    [data-theme="bright"] {
+      --bg:          #fef6e4;
+      --panel:       #ffffff;
+      --border:      #f0d9b5;
+      --border-mid:  #e3c99a;
+      --border-dark: #c9a873;
+      --input-bg:    #fff8ec;
+      --accent:      #ff5a3c;
+      --accent-dark: #d6432a;
+      --text:        #1b1b1b;
+      --text-dim:    #6b6b6b;
+      --text-dimmer: #a89878;
+      --text-bright: #000000;
+      --highlight:   #0ea5e9;
+    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
@@ -588,6 +603,7 @@
       <option value="default">Default</option>
       <option value="stadium">Stadium</option>
       <option value="field">Field</option>
+      <option value="bright">Bright</option>
     </select>
     <span id="conn-status" class="conn-status connected"><span class="conn-dot"></span>Connected</span>
   </header>

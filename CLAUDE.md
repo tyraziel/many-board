@@ -216,11 +216,12 @@ accepted. The frontend reads it to show `FINAL` labels or style the display acco
   the current tab.
 - Theme is stored in `localStorage` under key `mbTheme`; a `<select>` in every
   header calls `applyTheme(t)` which sets `data-theme` on `<html>` and syncs
-  the select. Three themes: `default` (navy/crimson), `stadium` (black/cyan),
-  `field` (dark green/orange).
+  the select. Four themes: `default` (navy/crimson), `stadium` (black/cyan),
+  `field` (dark green/orange), `bright` (warm cream/orange-red — light theme
+  for daytime/conference projector use, where a dark theme reads poorly).
 - Colors use CSS custom properties (`--bg`, `--panel`, `--accent`, etc.) defined
-  in `:root` with overrides for `[data-theme="stadium"]` and
-  `[data-theme="field"]`.
+  in `:root` with overrides for `[data-theme="stadium"]`, `[data-theme="field"]`,
+  and `[data-theme="bright"]`.
 - Orbitron (Google Fonts) is used for clock and score numbers.
 - Sport-semantic colors are hardcoded (not themed): ball blue `#3498db`, strike
   orange `#f39c12`, foul `#e67e22`, connected green `#2ecc71`.
