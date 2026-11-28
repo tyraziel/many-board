@@ -33,8 +33,10 @@ import uuid
 from datetime import UTC, datetime
 from sqlmodel import Field, SQLModel
 
+
 def _utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
+
 
 class MySportGame(SQLModel, table=True):
     __tablename__ = "mysport_games"
@@ -42,7 +44,7 @@ class MySportGame(SQLModel, table=True):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     home_team: str = Field(default="Home")
     away_team: str = Field(default="Away")
-    status: str = Field(default="active")   # "active" | "final" | any string
+    status: str = Field(default="active")  # "active" | "final" | any string
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
     # ... sport-specific fields below
@@ -55,6 +57,7 @@ integer-valued ones (like downs). No `.values()` needed with `StrEnum`.
 
 ```python
 from enum import StrEnum
+
 
 class MySportHalf(StrEnum):
     FIRST = "first"
@@ -70,8 +73,10 @@ a JSON string column and expose it as a parsed type in the Read schema:
 ```python
 import json
 
+
 def _default_period_scores() -> str:
     return json.dumps({"away": [None, None], "home": [None, None]})
+
 
 class MySportGame(SQLModel, table=True):
     ...
@@ -94,6 +99,7 @@ class MySportGameCreate(SQLModel):
     home_team: str = "Home"
     away_team: str = "Away"
     # only creation-time options
+
 
 class MySportGameRead(SQLModel):
     id: str
@@ -161,13 +167,16 @@ def create_game(data: MySportGameCreate, session: SessionDep) -> MySportGameRead
     session.refresh(game)
     return _to_read(game)
 
+
 @router.get("")
 def list_games(session: SessionDep) -> list[MySportGameRead]:
     return [_to_read(g) for g in session.exec(select(MySportGame)).all()]
 
+
 @router.get("/{game_id}")
 def get_game(game_id: str, session: SessionDep) -> MySportGameRead:
     return _to_read(_get_game(game_id, session))
+
 
 @router.delete("/{game_id}", status_code=204)
 def delete_game(game_id: str, session: SessionDep) -> None:
@@ -184,8 +193,11 @@ Every PATCH follows the same shape:
 class SomeUpdate(BaseModel):
     field: SomeType
 
+
 @router.patch("/{game_id}/some-action")
-def some_action(game_id: str, update: SomeUpdate, session: SessionDep) -> MySportGameRead:
+def some_action(
+    game_id: str, update: SomeUpdate, session: SessionDep
+) -> MySportGameRead:
     game = _get_game(game_id, session)
     # mutate game fields
     return _to_read(_save(game, session))
@@ -223,9 +235,9 @@ def my_endpoint(..., update: MyUpdate = _DEFAULT_UPDATE):
 ## 3. Wiring up (`main.py`)
 
 ```python
-from manyboard.routers import baseball, football, mysport   # add import
+from manyboard.routers import baseball, football, mysport  # add import
 
-app.include_router(mysport.router)                          # add this line
+app.include_router(mysport.router)  # add this line
 ```
 
 The `lifespan` handler calls `SQLModel.metadata.create_all(engine)` which picks
@@ -512,7 +524,11 @@ automatically wired to the app).
 
 ```python
 def _new_game(client: TestClient, **kwargs: object) -> str:
-    payload: dict[str, object] = {"home_team": "Eagles", "away_team": "Ravens", **kwargs}
+    payload: dict[str, object] = {
+        "home_team": "Eagles",
+        "away_team": "Ravens",
+        **kwargs,
+    }
     return client.post("/api/mysport/games", json=payload).json()["id"]
 ```
 
