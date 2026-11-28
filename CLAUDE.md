@@ -58,13 +58,19 @@ src/manyboard/
   models/
     football.py             # FootballGame, FootballGameCreate, FootballGameRead
     baseball.py             # BaseballGame, BaseballGameCreate, BaseballGameRead
+    basketball.py           # BasketballGame, BasketballGameCreate, BasketballGameRead
+    pighorse.py             # PigHorseGame, PigHorseGameCreate, PigHorseGameRead, Player
   routers/
     football.py             # All /api/football/games/* endpoints
     baseball.py             # All /api/baseball/games/* endpoints
+    basketball.py           # All /api/basketball/games/* endpoints
+    pighorse.py             # All /api/pighorse/games/* endpoints
   static/
     index.html              # Game list / lobby (polls every 1s)
     football.html           # Live football scoreboard (polls every 200ms)
     baseball.html           # Live baseball scoreboard (polls every 200ms)
+    basketball.html         # Live basketball scoreboard (polls every 200ms)
+    pighorse.html           # Live PIG/HORSE board (polls every 200ms)
     favicon.svg             # SVG favicon (served as /favicon.svg)
 
 scripts/
@@ -74,6 +80,8 @@ tests/
   test_api/
     test_football.py
     test_baseball.py
+    test_basketball.py
+    test_pighorse.py
 ```
 
 ---
@@ -203,10 +211,54 @@ Stats (`stat` field values): `singles`, `doubles`, `triples`, `hrs`, `strikeouts
 `batting` fields: `at_bat` (str), `next_up` (str), `at_bat_visible` (bool), `next_up_visible` (bool).
 All optional — only supplied fields are updated. Modern view renders banners when visible and non-empty.
 
-### Status field (both sports)
-Both `FootballGame` and `BaseballGame` have a `status: str` field (default `"active"`).
-The UI currently uses `"active"` and `"final"`. The field is a free string — any value is
-accepted. The frontend reads it to show `FINAL` labels or style the display accordingly.
+### Basketball — `/api/basketball/games`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/` | Create game |
+| GET | `/` | List games |
+| GET | `/{id}` | Get game |
+| DELETE | `/{id}` | Delete game |
+| PATCH | `/{id}/score` | Add/subtract score (`team`, `delta` — e.g. 1/2/3/-1/-2/-3) |
+| PATCH | `/{id}/teams` | Update team names |
+| PATCH | `/{id}/game-clock` | Set clock (seconds) |
+| PATCH | `/{id}/game-clock/start` | Start clock |
+| PATCH | `/{id}/game-clock/stop` | Stop clock |
+| PATCH | `/{id}/game-clock/reset` | Reset clock to default |
+| PATCH | `/{id}/game-clock/default` | Change clock reset duration |
+| PATCH | `/{id}/status` | Set game status string |
+
+Deliberately minimal: a single countdown clock (no periods/quarters, no shot
+clock), no fouls, no possession tracking. Scoring is add-only from the buttons
+in Control (+1/+2/+3) plus matching correction buttons (-1/-2/-3) — the
+`score` endpoint itself just takes an arbitrary `delta`, floored at zero.
+
+### PIG / HORSE — `/api/pighorse/games`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/` | Create game (`game_style`, `player_names`) |
+| GET | `/` | List games |
+| GET | `/{id}` | Get game |
+| DELETE | `/{id}` | Delete game |
+| PATCH | `/{id}/players/add` | Add a player (`name`, optional — defaults to `"Player N"`) |
+| PATCH | `/{id}/players/{player_id}/remove` | Remove a player |
+| PATCH | `/{id}/players/{player_id}/name` | Rename a player |
+| PATCH | `/{id}/players/{player_id}/letter` | Set one letter on/off (`index`, `active`) |
+| PATCH | `/{id}/status` | Set game status string |
+
+No home/away pairing — the roster is an arbitrary, mutable list of standalone
+players (add/remove any time, not just at creation), stored as a `players_json`
+blob (see Model Conventions' JSON-state note). `game_style` (`"pig"` | `"horse"`)
+is set once at creation and has **no update endpoint** — it's a one-time pick.
+Letters are independent toggles, not sequential: the `letter` endpoint can set
+any index on or off regardless of the others, so a mis-tap is a one-click fix.
+The frontend treats a player with every letter active as "out" (dimmed,
+strikethrough name) — that's view-only styling, not server-side game-over logic.
+
+### Status field (all sports)
+Every game model has a `status: str` field (default `"active"`). The UI
+currently uses `"active"` and `"final"`. The field is a free string — any value
+is accepted. The frontend reads it to show `FINAL` labels or style the display
+accordingly.
 
 ---
 
@@ -275,6 +327,27 @@ game).
 | Control | Scorekeeper: score correction, inning nav (add/remove/jump), BSO display style (Modern View), team names, game status |
 
 Baseball index cards link to both `?view=scoreboard` and `?view=modern` plus Ump and Control.
+
+**Basketball (`basketball.html`)**
+| Tab | Purpose |
+|-----|---------|
+| Display | Clock + both team scores, combined |
+| Score | Both team scores only, no clock |
+| Clock | Fullscreen Orbitron clock only |
+| Control | Scoring (+1/+2/+3, -1/-2/-3 per team), clock set/start/stop/reset/default, team names, status |
+
+Intentionally has no Ref view — Control already covers everything an operator
+needs for a game this simple.
+
+**PIG / HORSE (`pighorse.html`)**
+| Tab | Purpose |
+|-----|---------|
+| Display | One row per player: name + outlined/filled letter badges for the game's word (PIG or HORSE) |
+| Control | Same per-player letter toggles (click any letter on/off) plus add-player / remove-player, game status |
+
+No clock, no score — the whole game is tracked through each player's letters.
+`game_style` is shown in the header but isn't editable from either view (no
+endpoint supports changing it after creation).
 
 ---
 

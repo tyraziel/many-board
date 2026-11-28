@@ -291,6 +291,10 @@
     .empty-state { color: var(--text-dimmer); font-size: 14px; padding: 12px 0; }
 
     .hint { font-size: 11px; color: var(--text-dimmer); margin-top: 4px; }
+
+    .ph-player-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .ph-player-row input { flex: 1; }
+    .ph-player-row .btn { padding: 8px 10px; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -324,10 +328,12 @@
         <select id="sport-select" onchange="updateSportFields()">
           <option value="football">Flag Football</option>
           <option value="baseball">Baseball / Wiffleball</option>
+          <option value="basketball">Basketball (1-on-1)</option>
+          <option value="pighorse">PIG / HORSE</option>
         </select>
       </div>
 
-      <div class="form-row">
+      <div class="form-row" id="fields-team-names">
         <div class="form-group">
           <label>Home Team</label>
           <input id="home-team" type="text" placeholder="Home" maxlength="20">
@@ -376,6 +382,33 @@
         </div>
       </div>
 
+      <!-- Basketball-specific fields -->
+      <div id="fields-basketball" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Clock Length (M:SS)</label>
+            <input id="bk-game-clock" type="text" value="10:00" placeholder="10:00">
+          </div>
+        </div>
+      </div>
+
+      <!-- PIG/HORSE-specific fields -->
+      <div id="fields-pighorse" style="display:none">
+        <div class="form-group">
+          <label>Game Style</label>
+          <select id="ph-style">
+            <option value="pig">PIG</option>
+            <option value="horse">HORSE</option>
+          </select>
+          <div class="hint">Can't be changed once the game is created.</div>
+        </div>
+        <div class="form-group">
+          <label>Players</label>
+          <div id="ph-players-list"></div>
+          <button type="button" class="btn" onclick="addPlayerRow()">+ Add Player</button>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button class="btn" onclick="closeModal()">Cancel</button>
         <button class="btn-primary" onclick="createGame()">Create Game</button>
@@ -396,18 +429,19 @@
 
     let allGames = [];
 
+    const SPORT_API = {
+      football: '/api/football/games',
+      baseball: '/api/baseball/games',
+      basketball: '/api/basketball/games',
+      pighorse: '/api/pighorse/games',
+    };
+
     async function loadGames() {
       try {
-        const [fbResp, bbResp] = await Promise.all([
-          fetch('/api/football/games'),
-          fetch('/api/baseball/games'),
-        ]);
-        const fb = fbResp.ok ? await fbResp.json() : [];
-        const bb = bbResp.ok ? await bbResp.json() : [];
-        allGames = [
-          ...fb.map(g => ({ ...g, _sport: 'football' })),
-          ...bb.map(g => ({ ...g, _sport: 'baseball' })),
-        ];
+        const sports = Object.keys(SPORT_API);
+        const resps = await Promise.all(sports.map(s => fetch(SPORT_API[s])));
+        const lists = await Promise.all(resps.map(r => r.ok ? r.json() : []));
+        allGames = sports.flatMap((s, i) => lists[i].map(g => ({ ...g, _sport: s })));
         renderGames();
       } catch (e) {
         console.error('Failed to load games', e);
@@ -423,6 +457,8 @@
       el.innerHTML = allGames.map(g => {
         if (g._sport === 'football') return renderFootballCard(g);
         if (g._sport === 'baseball') return renderBaseballCard(g);
+        if (g._sport === 'basketball') return renderBasketballCard(g);
+        if (g._sport === 'pighorse') return renderPigHorseCard(g);
         return '';
       }).join('');
     }
@@ -558,14 +594,95 @@
         </div>`;
     }
 
+    function renderBasketballCard(g) {
+      const isFinal = g.status === 'final';
+      const dotClass = isFinal ? 'dot-final' : 'dot-active';
+      const clock = `${fmtMmSs(g.game_clock)}${g.game_clock_running ? ' ▶' : ''}`;
+      return `
+        <div class="card">
+          <div class="card-sport">
+            <span class="status-dot ${dotClass}"></span>
+            Basketball (1-on-1)
+          </div>
+          <table class="box-table">
+            <tbody>
+              <tr>
+                <td class="team-h">${esc(g.away_team)}</td>
+                <td class="total-h">${g.away_score}</td>
+              </tr>
+              <tr>
+                <td class="team-h">${esc(g.home_team)}</td>
+                <td class="total-h">${g.home_score}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="card-state">${isFinal ? 'Final' : clock}</div>
+          <div class="card-actions">
+            <a href="/basketball.html?game=${g.id}&view=display" class="btn">Display</a>
+            <a href="/basketball.html?game=${g.id}&view=score" class="btn">Score</a>
+            <a href="/basketball.html?game=${g.id}&view=clock" class="btn">Clock</a>
+            <a href="/basketball.html?game=${g.id}&view=control" class="btn">Control</a>
+            <button class="btn btn-danger" onclick="deleteGame('basketball','${g.id}')">Delete</button>
+          </div>
+        </div>`;
+    }
+
+    function renderPigHorseCard(g) {
+      const isFinal = g.status === 'final';
+      const dotClass = isFinal ? 'dot-final' : 'dot-active';
+      const word = g.game_style === 'horse' ? 'HORSE' : 'PIG';
+      const players = g.players || [];
+      const rows = players.map(p => {
+        const isOut = p.letters.length > 0 && p.letters.every(Boolean);
+        const letters = word.split('').map((ch, i) =>
+          `<span style="opacity:${p.letters[i] ? 1 : 0.3}">${ch}</span>`
+        ).join(' ');
+        return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;${isOut ? 'color:var(--text-dimmer);text-decoration:line-through;' : ''}">
+          <span>${esc(p.name)}</span>
+          <span style="font-family:monospace;letter-spacing:2px;">${letters}</span>
+        </div>`;
+      }).join('');
+      return `
+        <div class="card">
+          <div class="card-sport">
+            <span class="status-dot ${dotClass}"></span>
+            ${word} &nbsp;·&nbsp; ${players.length} player${players.length === 1 ? '' : 's'}
+          </div>
+          <div style="margin-bottom:10px">${rows || '<div class="empty-state">No players yet</div>'}</div>
+          <div class="card-actions">
+            <a href="/pighorse.html?game=${g.id}&view=display" class="btn">Display</a>
+            <a href="/pighorse.html?game=${g.id}&view=control" class="btn">Control</a>
+            <button class="btn btn-danger" onclick="deleteGame('pighorse','${g.id}')">Delete</button>
+          </div>
+        </div>`;
+    }
+
     function esc(s) {
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
     function updateSportFields() {
       const sport = document.getElementById('sport-select').value;
+      document.getElementById('fields-team-names').style.display = sport === 'pighorse' ? 'none' : '';
       document.getElementById('fields-football').style.display = sport === 'football' ? '' : 'none';
       document.getElementById('fields-baseball').style.display = sport === 'baseball' ? '' : 'none';
+      document.getElementById('fields-basketball').style.display = sport === 'basketball' ? '' : 'none';
+      document.getElementById('fields-pighorse').style.display = sport === 'pighorse' ? '' : 'none';
+      const phList = document.getElementById('ph-players-list');
+      if (sport === 'pighorse' && phList.children.length === 0) {
+        addPlayerRow();
+        addPlayerRow();
+      }
+    }
+
+    function addPlayerRow() {
+      const list = document.getElementById('ph-players-list');
+      const row = document.createElement('div');
+      row.className = 'ph-player-row';
+      row.innerHTML = `
+        <input type="text" class="ph-player-input" placeholder="Player name" maxlength="20">
+        <button type="button" class="btn" onclick="this.parentElement.remove()">×</button>`;
+      list.appendChild(row);
     }
 
     function openModal() {
@@ -592,11 +709,23 @@
         const timeouts  = parseInt(document.getElementById('timeouts').value) ?? 3;
         url  = '/api/football/games';
         body = { home_team: homeTeam, away_team: awayTeam, game_clock: gameClock, play_clock: playClock, home_timeouts: timeouts, away_timeouts: timeouts };
-      } else {
+      } else if (sport === 'baseball') {
         const numInnings = parseInt(document.getElementById('num-innings').value) || 6;
         const bsoStyle   = document.getElementById('bso-style').value;
         url  = '/api/baseball/games';
         body = { home_team: homeTeam, away_team: awayTeam, num_innings: numInnings, bso_style: bsoStyle };
+      } else if (sport === 'basketball') {
+        const gcRaw    = document.getElementById('bk-game-clock').value.trim();
+        const gcMatch  = gcRaw.match(/^(\d+):(\d{1,2})$/);
+        const gameClock = gcMatch ? parseInt(gcMatch[1]) * 60 + parseInt(gcMatch[2]) : (parseInt(gcRaw) || 600);
+        url  = '/api/basketball/games';
+        body = { home_team: homeTeam, away_team: awayTeam, game_clock: gameClock };
+      } else if (sport === 'pighorse') {
+        const style = document.getElementById('ph-style').value;
+        const names = Array.from(document.querySelectorAll('.ph-player-input'))
+          .map(i => i.value.trim()).filter(Boolean);
+        url  = '/api/pighorse/games';
+        body = { game_style: style, player_names: names };
       }
 
       const resp = await fetch(url, {
@@ -609,6 +738,7 @@
         closeModal();
         document.getElementById('home-team').value = '';
         document.getElementById('away-team').value = '';
+        document.getElementById('ph-players-list').innerHTML = '';
         await loadGames();
       }
     }
@@ -623,8 +753,7 @@
 
     async function deleteGame(sport, id) {
       if (!confirm('Delete this game? This cannot be undone.')) return;
-      const url = sport === 'football' ? `/api/football/games/${id}` : `/api/baseball/games/${id}`;
-      const resp = await fetch(url, { method: 'DELETE' });
+      const resp = await fetch(`${SPORT_API[sport]}/${id}`, { method: 'DELETE' });
       if (resp.ok) await loadGames();
     }
 
