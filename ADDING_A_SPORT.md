@@ -86,6 +86,34 @@ class MySportGame(SQLModel, table=True):
 Parse/serialize in the router helpers, not in the model. Never expose raw
 `_json` fields in the Read schema.
 
+### Not every sport is two fixed teams
+
+Football and baseball both have a fixed `home_team`/`away_team` pair. That's
+not a requirement — PIG/HORSE has an arbitrary, mutable list of standalone
+players instead. Same JSON-blob pattern as above, but the list itself is the
+roster, not a side field:
+
+```python
+class Player(BaseModel):          # plain pydantic, not a table
+    id: str
+    name: str
+    letters: list[bool]
+
+class MySportGame(SQLModel, table=True):
+    ...
+    players_json: str = Field(default_factory=lambda: json.dumps([]))
+```
+
+Give it add/remove/rename endpoints instead of a fixed `teams` endpoint:
+`PATCH /{id}/players/add`, `PATCH /{id}/players/{player_id}/remove`, etc. Look
+up one entry by scanning the parsed list and raise 404 if not found — there's
+no second table, so there's no foreign key to violate.
+
+If a sport needs a one-time setup choice that can't change afterward (PIG/HORSE's
+`game_style` — PIG or HORSE), set it only in the `*Create` schema and give it
+**no update endpoint at all**. The absence of a PATCH route *is* the "immutable
+after creation" rule — don't add one "just in case."
+
 ### Three schemas
 
 | Schema | Purpose |

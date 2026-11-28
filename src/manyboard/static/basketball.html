@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Many Board — Basketball</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:          #1a1a2e;
+      --panel:       #16213e;
+      --border:      #0f3460;
+      --border-mid:  #2a2a3e;
+      --border-dark: #333;
+      --input-bg:    #111;
+      --accent:      #e94560;
+      --accent-dark: #c0392b;
+      --text:        #e0e0e0;
+      --text-dim:    #888;
+      --text-dimmer: #555;
+      --text-bright: #fff;
+      --highlight:   #4fc3f7;
+    }
+    [data-theme="stadium"] {
+      --bg:          #000000;
+      --panel:       #0d0d0d;
+      --border:      #2a2a2a;
+      --border-mid:  #1f1f1f;
+      --border-dark: #1a1a1a;
+      --input-bg:    #111111;
+      --accent:      #00e5ff;
+      --accent-dark: #00b8cc;
+      --text:        #ffffff;
+      --text-dim:    #aaaaaa;
+      --text-dimmer: #666666;
+      --text-bright: #ffffff;
+      --highlight:   #ffeb3b;
+    }
+    [data-theme="field"] {
+      --bg:          #0a1a0a;
+      --panel:       #0f200f;
+      --border:      #1e4d1e;
+      --border-mid:  #162816;
+      --border-dark: #1e3a1e;
+      --input-bg:    #071207;
+      --accent:      #f5a623;
+      --accent-dark: #d4891a;
+      --text:        #e8f0e8;
+      --text-dim:    #7a9e7a;
+      --text-dimmer: #4a6a4a;
+      --text-bright: #ffffff;
+      --highlight:   #7dff8a;
+    }
+    [data-theme="bright"] {
+      --bg:          #fef6e4;
+      --panel:       #ffffff;
+      --border:      #f0d9b5;
+      --border-mid:  #e3c99a;
+      --border-dark: #c9a873;
+      --input-bg:    #fff8ec;
+      --accent:      #ff5a3c;
+      --accent-dark: #d6432a;
+      --text:        #1b1b1b;
+      --text-dim:    #6b6b6b;
+      --text-dimmer: #a89878;
+      --text-bright: #000000;
+      --highlight:   #0ea5e9;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand { font-size: 18px; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .theme-select {
+      background: var(--input-bg);
+      color: var(--text-dim);
+      border: 1px solid var(--border-dark);
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .theme-select:focus { border-color: var(--accent); color: var(--text); }
+    .header-score { font-size: 13px; color: var(--text-dim); font-family: monospace; margin-left: 8px; }
+
+    .conn-status {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .conn-status.connected { color: #2ecc71; }
+    .conn-status.connected .conn-dot { background: #2ecc71; }
+    .conn-status.lost { color: var(--accent); }
+    .conn-status.lost .conn-dot { background: var(--accent); }
+
+    .view-tabs { display: flex; }
+    .tab-btn {
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      border-top: none; border-left: none; border-right: none;
+      cursor: pointer;
+      display: flex; align-items: center;
+      transition: color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Shared view container ───────────────────────────── */
+    .view { display: none; flex: 1; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* ════════════════════════════════════════════════════════
+       DISPLAY VIEW (clock + score) and SCORE-ONLY VIEW
+    ════════════════════════════════════════════════════════ */
+    #view-display, #view-score {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(24px, 6vh, 56px);
+      padding: 20px;
+    }
+
+    .d-teams-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(32px, 10vw, 120px);
+    }
+    .d-team { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .d-team-name {
+      font-size: clamp(22px, 4.5vh, 40px);
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+    }
+    .d-team-score {
+      font-size: clamp(130px, 30vh, 220px);
+      font-weight: 700;
+      color: var(--text-bright);
+      font-family: 'Orbitron', monospace;
+      line-height: 1;
+    }
+
+    .d-clock-value {
+      font-size: clamp(56px, 12vh, 110px);
+      font-weight: 700;
+      color: var(--text-bright);
+      font-family: 'Orbitron', monospace;
+      line-height: 1;
+    }
+    .d-clock-value.running { color: var(--highlight); }
+    .d-clock-label {
+      font-size: 11px;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    /* ════════════════════════════════════════════════════════
+       FULLSCREEN CLOCK VIEW
+    ════════════════════════════════════════════════════════ */
+    #view-clock {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--input-bg);
+      gap: 24px;
+    }
+    .clock-big {
+      font-size: clamp(140px, 38vh, 280px);
+      font-weight: 700;
+      color: var(--text-bright);
+      font-family: 'Orbitron', monospace;
+      line-height: 1;
+    }
+    .clock-big.running { color: var(--highlight); }
+    .clock-label {
+      font-size: 16px;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+
+    /* ════════════════════════════════════════════════════════
+       CONTROL VIEW
+    ════════════════════════════════════════════════════════ */
+    #view-control {
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px 20px 32px;
+      gap: 0;
+    }
+    .ctrl-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .ctrl-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    .ctrl-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .ctrl-row:last-child { margin-bottom: 0; }
+
+    .ctrl-score-display {
+      font-family: 'Orbitron', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-bright);
+      min-width: 48px;
+      text-align: center;
+    }
+    .btn-score {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-dark);
+      background: transparent;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .btn-score:hover { border-color: #2ecc71; color: #2ecc71; }
+    .btn-score.negative:hover { border-color: var(--accent); color: var(--accent); }
+
+    .ctrl-clock-display {
+      font-family: 'Orbitron', monospace;
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--text-bright);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-input {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border-dark);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+      width: 70px;
+    }
+    .ctrl-input:focus { border-color: var(--accent); }
+
+    .team-name-input {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border-dark);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      width: 140px;
+    }
+    .team-name-input:focus { border-color: var(--accent); }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-dark);
+      background: transparent;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--text-bright);
+    }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+    select.ctrl-input { width: auto; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="/" class="brand">MANY BOARD</a>
+    <span class="header-score" id="header-score"></span>
+    <nav class="view-tabs">
+      <button class="tab-btn" id="tab-display" onclick="switchView('display')">Display</button>
+      <button class="tab-btn" id="tab-score"   onclick="switchView('score')">Score</button>
+      <button class="tab-btn" id="tab-clock"   onclick="switchView('clock')">Clock</button>
+      <button class="tab-btn" id="tab-control" onclick="switchView('control')">Control</button>
+    </nav>
+    <select id="theme-select" class="theme-select" onchange="applyTheme(this.value)" title="Switch theme">
+      <option value="default">Default</option>
+      <option value="stadium">Stadium</option>
+      <option value="field">Field</option>
+      <option value="bright">Bright</option>
+    </select>
+    <span id="conn-status" class="conn-status connected"><span class="conn-dot"></span>Connected</span>
+  </header>
+
+  <!-- ── DISPLAY VIEW — clock + score ─────────────────── -->
+  <div class="view" id="view-display">
+    <div class="d-teams-row">
+      <div class="d-team">
+        <div class="d-team-name" id="d-away-name"></div>
+        <div class="d-team-score" id="d-away-score"></div>
+      </div>
+      <div class="d-team">
+        <div class="d-team-name" id="d-home-name"></div>
+        <div class="d-team-score" id="d-home-score"></div>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div class="d-clock-value" id="d-clock"></div>
+      <div class="d-clock-label">clock</div>
+    </div>
+  </div>
+
+  <!-- ── SCORE-ONLY VIEW ──────────────────────────────── -->
+  <div class="view" id="view-score">
+    <div class="d-teams-row">
+      <div class="d-team">
+        <div class="d-team-name" id="s-away-name"></div>
+        <div class="d-team-score" id="s-away-score"></div>
+      </div>
+      <div class="d-team">
+        <div class="d-team-name" id="s-home-name"></div>
+        <div class="d-team-score" id="s-home-score"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CLOCK-ONLY VIEW ──────────────────────────────── -->
+  <div class="view" id="view-clock">
+    <div class="clock-big" id="c-clock"></div>
+    <div class="clock-label">CLOCK</div>
+  </div>
+
+  <!-- ── CONTROL VIEW ─────────────────────────────────── -->
+  <div class="view" id="view-control">
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Scoring</div>
+      <div class="ctrl-row">
+        <span style="width:70px;font-size:12px;color:var(--text-dim)" id="ctrl-away-label"></span>
+        <span class="ctrl-score-display" id="ctrl-away-score"></span>
+        <button class="btn-score" onclick="addScore('away',1)">+1</button>
+        <button class="btn-score" onclick="addScore('away',2)">+2</button>
+        <button class="btn-score" onclick="addScore('away',3)">+3</button>
+        <button class="btn-score negative" onclick="addScore('away',-1)">-1</button>
+        <button class="btn-score negative" onclick="addScore('away',-2)">-2</button>
+        <button class="btn-score negative" onclick="addScore('away',-3)">-3</button>
+      </div>
+      <div class="ctrl-row">
+        <span style="width:70px;font-size:12px;color:var(--text-dim)" id="ctrl-home-label"></span>
+        <span class="ctrl-score-display" id="ctrl-home-score"></span>
+        <button class="btn-score" onclick="addScore('home',1)">+1</button>
+        <button class="btn-score" onclick="addScore('home',2)">+2</button>
+        <button class="btn-score" onclick="addScore('home',3)">+3</button>
+        <button class="btn-score negative" onclick="addScore('home',-1)">-1</button>
+        <button class="btn-score negative" onclick="addScore('home',-2)">-2</button>
+        <button class="btn-score negative" onclick="addScore('home',-3)">-3</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Clock</div>
+      <div class="ctrl-clock-display" id="c-clock-display"></div>
+      <div class="ctrl-row">
+        <button class="btn-primary" id="clock-toggle-btn" onclick="toggleClock()">Start</button>
+        <button class="btn" onclick="resetClock()">Reset</button>
+        <input id="clock-set-input" class="ctrl-input" type="text" placeholder="M:SS">
+        <button class="btn" onclick="setClockCustom()">Set</button>
+      </div>
+      <div class="ctrl-row">
+        <span style="font-size:12px;color:var(--text-dimmer)">Reset default:</span>
+        <input id="clock-default-input" class="ctrl-input" type="text" placeholder="M:SS">
+        <button class="btn" onclick="setClockDefault()">Update</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Team Names</div>
+      <div class="ctrl-row">
+        <span style="font-size:12px;color:var(--text-dim);">Away</span>
+        <input class="team-name-input" id="edit-away" type="text" maxlength="20" placeholder="Away">
+        <span style="font-size:12px;color:var(--text-dim);">Home</span>
+        <input class="team-name-input" id="edit-home" type="text" maxlength="20" placeholder="Home">
+        <button class="btn" onclick="saveTeamNames()">Save</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Game Status</div>
+      <div class="ctrl-row">
+        <select id="status-select" class="ctrl-input" onchange="setStatus(this.value)">
+          <option value="active">Active</option>
+          <option value="final">Final</option>
+        </select>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ── State ────────────────────────────────────────────
+    const params = new URLSearchParams(window.location.search);
+    const gameId = params.get('game');
+    let view = params.get('view') || 'display';
+    let state = null;
+    let failCount = 0;
+
+    // ── Theme ────────────────────────────────────────────
+    function applyTheme(t) {
+      if (t === 'default') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem('mbTheme', t);
+      const sel = document.getElementById('theme-select');
+      if (sel) sel.value = t;
+    }
+    (function() { applyTheme(localStorage.getItem('mbTheme') || 'default'); })();
+
+    if (!gameId) { window.location.href = '/'; }
+
+    // ── Helpers ──────────────────────────────────────────
+    function fmtMmSs(secs) {
+      const s = Math.max(0, secs);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function parseMmSs(raw, fallback) {
+      const t = raw.trim();
+      const m = t.match(/^(\d+):(\d{1,2})$/);
+      if (m) return parseInt(m[1]) * 60 + parseInt(m[2]);
+      const n = parseInt(t);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function setText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    // ── View switching ───────────────────────────────────
+    function switchView(v) {
+      view = v;
+      const url = new URL(window.location);
+      url.searchParams.set('view', v);
+      history.replaceState(null, '', url);
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + v).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + v).classList.add('active');
+      if (state) render();
+    }
+
+    // ── Polling — server is source of truth ─────────────
+    function setConnStatus(ok) {
+      const el = document.getElementById('conn-status');
+      if (!el) return;
+      if (ok) {
+        el.className = 'conn-status connected';
+        el.innerHTML = '<span class="conn-dot"></span>Connected';
+      } else {
+        el.className = 'conn-status lost';
+        el.innerHTML = '<span class="conn-dot"></span>Signal Lost';
+      }
+    }
+
+    async function poll() {
+      try {
+        const resp = await fetch('/api/basketball/games/' + gameId);
+        if (!resp.ok) { failCount++; if (failCount >= 3) setConnStatus(false); return; }
+        state = await resp.json();
+        failCount = 0;
+        setConnStatus(true);
+        render();
+      } catch (e) { failCount++; if (failCount >= 3) setConnStatus(false); }
+    }
+
+    // ── Render ───────────────────────────────────────────
+    function render() {
+      if (!state) return;
+      renderHeader();
+      renderClockElements();
+      if      (view === 'display') renderDisplay();
+      else if (view === 'score')   renderScore();
+      else if (view === 'control') renderControl();
+    }
+
+    function renderHeader() {
+      setText('header-score', `${state.away_team} ${state.away_score} – ${state.home_score} ${state.home_team}`);
+    }
+
+    function renderClockElements() {
+      const val = fmtMmSs(state.game_clock);
+      const running = state.game_clock_running;
+      [['d-clock', val, running], ['c-clock', val, running], ['c-clock-display', val, running]]
+        .forEach(([id, text, run]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = text;
+          el.classList.toggle('running', run);
+        });
+    }
+
+    function renderDisplay() {
+      setText('d-away-name', state.away_team);
+      setText('d-away-score', state.away_score);
+      setText('d-home-name', state.home_team);
+      setText('d-home-score', state.home_score);
+    }
+
+    function renderScore() {
+      setText('s-away-name', state.away_team);
+      setText('s-away-score', state.away_score);
+      setText('s-home-name', state.home_team);
+      setText('s-home-score', state.home_score);
+    }
+
+    function renderControl() {
+      setText('ctrl-away-label', state.away_team);
+      setText('ctrl-away-score', state.away_score);
+      setText('ctrl-home-label', state.home_team);
+      setText('ctrl-home-score', state.home_score);
+
+      const btn = document.getElementById('clock-toggle-btn');
+      if (btn) btn.textContent = state.game_clock_running ? 'Stop' : 'Start';
+
+      const defaultInput = document.getElementById('clock-default-input');
+      if (defaultInput && document.activeElement !== defaultInput) {
+        defaultInput.value = fmtMmSs(state.game_clock_default);
+      }
+
+      const awayInput = document.getElementById('edit-away');
+      const homeInput = document.getElementById('edit-home');
+      if (awayInput && document.activeElement !== awayInput) awayInput.value = state.away_team;
+      if (homeInput && document.activeElement !== homeInput) homeInput.value = state.home_team;
+
+      const statusSel = document.getElementById('status-select');
+      if (statusSel && document.activeElement !== statusSel) statusSel.value = state.status;
+    }
+
+    // ── Actions ──────────────────────────────────────────
+    async function api(endpoint, body = null) {
+      const opts = { method: 'PATCH' };
+      if (body !== null) {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(body);
+      }
+      const resp = await fetch(`/api/basketball/games/${gameId}/${endpoint}`, opts);
+      if (resp.ok) { state = await resp.json(); render(); }
+    }
+
+    async function addScore(team, delta) { await api('score', { team, delta }); }
+
+    async function toggleClock() {
+      await api(state.game_clock_running ? 'game-clock/stop' : 'game-clock/start');
+    }
+    async function resetClock() { await api('game-clock/reset'); }
+    async function setClockCustom() {
+      const raw = document.getElementById('clock-set-input').value;
+      if (!raw.trim()) return;
+      await api('game-clock', { seconds: parseMmSs(raw, state.game_clock) });
+      document.getElementById('clock-set-input').value = '';
+    }
+    async function setClockDefault() {
+      const raw = document.getElementById('clock-default-input').value;
+      if (!raw.trim()) return;
+      await api('game-clock/default', { seconds: parseMmSs(raw, state.game_clock_default) });
+    }
+
+    async function saveTeamNames() {
+      const away = document.getElementById('edit-away').value.trim();
+      const home = document.getElementById('edit-home').value.trim();
+      await api('teams', { away_team: away || undefined, home_team: home || undefined });
+    }
+
+    async function setStatus(status) { await api('status', { status }); }
+
+    // ── Boot ─────────────────────────────────────────────
+    switchView(view);
+    poll();
+    setInterval(poll, 200);
+  </script>
+</body>
+</html>
