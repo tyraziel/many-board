@@ -389,12 +389,13 @@
       <!-- PIG/HORSE-specific fields -->
       <div id="fields-pighorse" style="display:none">
         <div class="form-group">
-          <label>Game Style</label>
-          <select id="ph-style">
-            <option value="pig">PIG</option>
-            <option value="horse">HORSE</option>
-          </select>
-          <div class="hint">Can't be changed once the game is created.</div>
+          <label>Letters (space-separated)</label>
+          <input id="ph-word" type="text" value="P I G" placeholder="P I G">
+          <div class="ctrl-row" style="margin-top:6px;display:flex;gap:6px;">
+            <button type="button" class="btn" onclick="document.getElementById('ph-word').value='P I G'">PIG</button>
+            <button type="button" class="btn" onclick="document.getElementById('ph-word').value='H O R S E'">HORSE</button>
+          </div>
+          <div class="hint">Any space-delimited string — not just PIG/HORSE. Can't be changed once the game is created.</div>
         </div>
         <div class="form-group">
           <label>Players</label>
@@ -631,12 +632,13 @@
     function renderPigHorseCard(g) {
       const isFinal = g.status === 'final';
       const dotClass = isFinal ? 'dot-final' : 'dot-active';
-      const word = g.game_style === 'horse' ? 'HORSE' : 'PIG';
+      const tokens = g.word.split(/\s+/).filter(Boolean);
+      const label = tokens.join('');
       const players = g.players || [];
       const rows = players.map(p => {
         const isOut = p.letters.length > 0 && p.letters.every(Boolean);
-        const letters = word.split('').map((ch, i) =>
-          `<span style="opacity:${p.letters[i] ? 1 : 0.3}">${ch}</span>`
+        const letters = tokens.map((tok, i) =>
+          `<span style="opacity:${p.letters[i] ? 1 : 0.3}">${esc(tok)}</span>`
         ).join(' ');
         return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;${isOut ? 'color:var(--text-dimmer);text-decoration:line-through;' : ''}">
           <span>${esc(p.name)}</span>
@@ -647,7 +649,7 @@
         <div class="card">
           <div class="card-sport">
             <span class="status-dot ${dotClass}"></span>
-            ${word} &nbsp;·&nbsp; ${players.length} player${players.length === 1 ? '' : 's'}
+            ${esc(label)} &nbsp;·&nbsp; ${players.length} player${players.length === 1 ? '' : 's'}
           </div>
           <div style="margin-bottom:10px">${rows || '<div class="empty-state">No players yet</div>'}</div>
           <div class="card-actions">
@@ -718,11 +720,11 @@
         url  = '/api/generic/games';
         body = { home_team: homeTeam, away_team: awayTeam };
       } else if (sport === 'pighorse') {
-        const style = document.getElementById('ph-style').value;
+        const word = document.getElementById('ph-word').value.trim() || 'P I G';
         const names = Array.from(document.querySelectorAll('.ph-player-input'))
           .map(i => i.value.trim()).filter(Boolean);
         url  = '/api/pighorse/games';
-        body = { game_style: style, player_names: names };
+        body = { word, player_names: names };
       }
 
       const resp = await fetch(url, {

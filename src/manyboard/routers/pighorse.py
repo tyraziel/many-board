@@ -11,12 +11,11 @@ from sqlmodel import Session, select
 
 from manyboard.database import get_session
 from manyboard.models.pighorse import (
-    STYLE_WORD,
-    GameStyle,
     PigHorseGame,
     PigHorseGameCreate,
     PigHorseGameRead,
     Player,
+    tokens_for,
 )
 
 router = APIRouter(prefix="/api/pighorse/games", tags=["pighorse"])
@@ -82,12 +81,11 @@ def _get_player(players: list[Player], player_id: str) -> Player:
     raise HTTPException(status_code=404, detail="Player not found")
 
 
-def _new_player(name: str | None, style: GameStyle, index: int) -> Player:
-    word_len = len(STYLE_WORD[style])
+def _new_player(name: str | None, word: str, index: int) -> Player:
     return Player(
         id=str(uuid.uuid4()),
         name=name.strip() if name and name.strip() else f"Player {index}",
-        letters=[False] * word_len,
+        letters=[False] * len(tokens_for(word)),
     )
 
 
@@ -102,11 +100,14 @@ def _to_read(game: PigHorseGame) -> PigHorseGameRead:
 
 @router.post("", status_code=201)
 def create_game(data: PigHorseGameCreate, session: SessionDep) -> PigHorseGameRead:
+    if not tokens_for(data.word):
+        raise HTTPException(
+            status_code=422, detail="word must contain at least one token"
+        )
     players = [
-        _new_player(name, data.game_style, i + 1)
-        for i, name in enumerate(data.player_names)
+        _new_player(name, data.word, i + 1) for i, name in enumerate(data.player_names)
     ]
-    game = PigHorseGame(game_style=data.game_style)
+    game = PigHorseGame(word=data.word)
     _set_players(game, players)
     session.add(game)
     session.commit()
@@ -137,7 +138,7 @@ def add_player(
 ) -> PigHorseGameRead:
     game = _get_game(game_id, session)
     players = _get_players(game)
-    players.append(_new_player(update.name, game.game_style, len(players) + 1))
+    players.append(_new_player(update.name, game.word, len(players) + 1))
     _set_players(game, players)
     return _to_read(_save(game, session))
 
