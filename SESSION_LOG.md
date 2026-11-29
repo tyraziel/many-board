@@ -26,11 +26,21 @@ until it's frozen.
 | 11 | did you add the theme to the drop downs? | 03:48:44 | 3s | 1066h 58m ⏳ |
 | 12 | Can you check and validate that we're good across all "many*" repositories that… | 14:47:41 | 21m 49s | 52m 30s ⏳ |
 | 13 | I also recognize that a lot of the history will be gone from many-board so that… | 16:02:00 | 5s | 3m 13s |
-| 14 | Ok let's add a few more boards to many board -- My kids have been into mini bas… | 16:05:19 | 12m 44s | — |
+| 14 | Ok let's add a few more boards to many board -- My kids have been into mini bas… | 16:05:19 | 13m 6s | 3h 43m ⏳ |
+| 15 | PR please | 20:01:33 | 45s | 2s |
+| 16 | No Claude session links in PRs | 20:02:19 | 24s | 1m 29s |
+| 17 | PR needs to be open against upstream Tyraziel repo. | 20:04:12 | 21s | 3h 1m ⏳ |
+| 18 | can't you just repoint it? | 23:06:13 | 11s | 21s |
+| 19 | yeah I suppose so - then I'll handle the PR to upstream you just tell me what t… | 23:06:45 | 13s | 19m 37s ⏳ |
+| 20 | Ok maybe we rebrand basketball to "generic time and score"? What are you're tho… | 23:26:35 | 21s | 23m 36s ⏳ |
+| 21 | Maybe this should just be "generic game" Score / teams always a thing So main c… | 23:50:32 | 37s | 5m 47s |
+| 22 | I think this is 1v1 generic board. So only 2 teams. I like the counter per team… | 23:56:56 | 59s | 1m 18s |
+| 23 | Shot clock can also be an arbitrary number of seconds. Not just the quick set.… | 23:59:12 | 7m 31s | 0s |
+| 24 | [Image: original 1280x2200, displayed at 1164x2000. Multiply coordinates by 1.1… | 00:06:44 | 1m 13s | — |
 
-**Total turns:** 14
-**Total agent time:** 43m 14s
-**Total human think time:** 10m 51s
-**Average think time:** 2m 10s
-**Think-time outliers excluded (>15m):** 4
-**Tokens (input / output / cache write / cache read):** 781 / 367,123 / 1,237,159 / 83,898,197
+**Total turns:** 24
+**Total agent time:** 56m 10s
+**Total human think time:** 19m 46s
+**Average think time:** 1m 48s
+**Think-time outliers excluded (>15m):** 8
+**Tokens (input / output / cache write / cache read):** 1,061 / 539,634 / 3,060,597 / 145,038,418

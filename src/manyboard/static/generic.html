@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Many Board — Generic Game</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:          #1a1a2e;
+      --panel:       #16213e;
+      --border:      #0f3460;
+      --border-mid:  #2a2a3e;
+      --border-dark: #333;
+      --input-bg:    #111;
+      --accent:      #e94560;
+      --accent-dark: #c0392b;
+      --text:        #e0e0e0;
+      --text-dim:    #888;
+      --text-dimmer: #555;
+      --text-bright: #fff;
+      --highlight:   #4fc3f7;
+    }
+    [data-theme="stadium"] {
+      --bg:          #000000;
+      --panel:       #0d0d0d;
+      --border:      #2a2a2a;
+      --border-mid:  #1f1f1f;
+      --border-dark: #1a1a1a;
+      --input-bg:    #111111;
+      --accent:      #00e5ff;
+      --accent-dark: #00b8cc;
+      --text:        #ffffff;
+      --text-dim:    #aaaaaa;
+      --text-dimmer: #666666;
+      --text-bright: #ffffff;
+      --highlight:   #ffeb3b;
+    }
+    [data-theme="field"] {
+      --bg:          #0a1a0a;
+      --panel:       #0f200f;
+      --border:      #1e4d1e;
+      --border-mid:  #162816;
+      --border-dark: #1e3a1e;
+      --input-bg:    #071207;
+      --accent:      #f5a623;
+      --accent-dark: #d4891a;
+      --text:        #e8f0e8;
+      --text-dim:    #7a9e7a;
+      --text-dimmer: #4a6a4a;
+      --text-bright: #ffffff;
+      --highlight:   #7dff8a;
+    }
+    [data-theme="bright"] {
+      --bg:          #fef6e4;
+      --panel:       #ffffff;
+      --border:      #f0d9b5;
+      --border-mid:  #e3c99a;
+      --border-dark: #c9a873;
+      --input-bg:    #fff8ec;
+      --accent:      #ff5a3c;
+      --accent-dark: #d6432a;
+      --text:        #1b1b1b;
+      --text-dim:    #6b6b6b;
+      --text-dimmer: #a89878;
+      --text-bright: #000000;
+      --highlight:   #0ea5e9;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand { font-size: 18px; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .theme-select {
+      background: var(--input-bg);
+      color: var(--text-dim);
+      border: 1px solid var(--border-dark);
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .theme-select:focus { border-color: var(--accent); color: var(--text); }
+    .header-score { font-size: 13px; color: var(--text-dim); font-family: monospace; margin-left: 8px; }
+
+    .conn-status {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .conn-status.connected { color: #2ecc71; }
+    .conn-status.connected .conn-dot { background: #2ecc71; }
+    .conn-status.lost { color: var(--accent); }
+    .conn-status.lost .conn-dot { background: var(--accent); }
+
+    .view-tabs { display: flex; }
+    .tab-btn {
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      border-top: none; border-left: none; border-right: none;
+      cursor: pointer;
+      display: flex; align-items: center;
+      transition: color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Shared view container ───────────────────────────── */
+    .view { display: none; flex: 1; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* ════════════════════════════════════════════════════════
+       DISPLAY + SCORE VIEWS
+    ════════════════════════════════════════════════════════ */
+    #view-display, #view-score {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 4vh, 40px);
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .d-period-row {
+      font-size: clamp(14px, 2.2vh, 20px);
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .d-teams-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(24px, 8vw, 100px);
+    }
+    .d-team { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .d-team-name {
+      font-size: clamp(20px, 4vh, 36px);
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+    }
+    .d-team-score {
+      font-size: clamp(110px, 26vh, 200px);
+      font-weight: 700;
+      color: var(--text-bright);
+      font-family: 'Orbitron', monospace;
+      line-height: 1;
+    }
+    .d-team-extras {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(12px, 1.8vh, 15px);
+      color: var(--text-dim);
+    }
+    .d-timeout-dots { display: flex; gap: 6px; }
+    .d-timeout-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    .d-timeout-dot.used { background: var(--border-dark); }
+    .d-flag-badge {
+      background: var(--accent);
+      color: var(--text-bright);
+      padding: 3px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .d-divider { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .d-possession-arrow { font-size: 26px; color: var(--accent); font-weight: 700; }
+
+    .d-clocks-row {
+      display: flex;
+      gap: clamp(24px, 6vw, 64px);
+      align-items: flex-end;
+    }
+    .d-single-clock { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .d-clock-value {
+      font-size: clamp(56px, 12vh, 110px);
+      font-weight: 700;
+      color: var(--text-bright);
+      font-family: 'Orbitron', monospace;
+      line-height: 1;
+    }
+    .d-clock-value.running { color: var(--highlight); }
+    .d-clock-label {
+      font-size: 11px;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    /* ════════════════════════════════════════════════════════
+       FULLSCREEN CLOCK VIEWS
+    ════════════════════════════════════════════════════════ */
+    #view-clock, #view-shotclock {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--input-bg);
+      gap: 24px;
+    }
+    .clock-big {
+      font-size: clamp(140px, 38vh, 280px);
+      font-weight: 700;
+      color: var(--text-bright);
+      font-family: 'Orbitron', monospace;
+      line-height: 1;
+    }
+    .clock-big.running { color: var(--highlight); }
+    .clock-label {
+      font-size: 16px;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+
+    /* ════════════════════════════════════════════════════════
+       CONTROL VIEW
+    ════════════════════════════════════════════════════════ */
+    #view-control {
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px 20px 32px;
+      gap: 0;
+    }
+    .ctrl-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .ctrl-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ctrl-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .ctrl-row:last-child { margin-bottom: 0; }
+
+    .ctrl-score-display {
+      font-family: 'Orbitron', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-bright);
+      min-width: 44px;
+      text-align: center;
+    }
+    .btn-score {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-dark);
+      background: transparent;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .btn-score:hover { border-color: #2ecc71; color: #2ecc71; }
+    .btn-score.negative:hover { border-color: var(--accent); color: var(--accent); }
+
+    .ctrl-clock-display {
+      font-family: 'Orbitron', monospace;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-bright);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-input {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border-dark);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+      width: 70px;
+    }
+    .ctrl-input:focus { border-color: var(--accent); }
+    select.ctrl-input { width: auto; font-family: inherit; }
+
+    .team-name-input {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border-dark);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      width: 140px;
+    }
+    .team-name-input:focus { border-color: var(--accent); }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-dark);
+      background: transparent;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--text-bright);
+    }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+    .btn-toggle.on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--text-bright);
+    }
+    .btn-period.current { background: var(--accent); border-color: var(--accent); color: var(--text-bright); }
+
+    .ctrl-enable-toggle {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 4px 10px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .ctrl-sub-label { font-size: 12px; color: var(--text-dim); margin-right: 4px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="/" class="brand">MANY BOARD</a>
+    <span class="header-score" id="header-score"></span>
+    <nav class="view-tabs">
+      <button class="tab-btn" id="tab-display"   onclick="switchView('display')">Display</button>
+      <button class="tab-btn" id="tab-score"     onclick="switchView('score')">Score</button>
+      <button class="tab-btn" id="tab-clock"     onclick="switchView('clock')">Clock</button>
+      <button class="tab-btn" id="tab-shotclock" onclick="switchView('shotclock')">Shot Clock</button>
+      <button class="tab-btn" id="tab-control"   onclick="switchView('control')">Control</button>
+    </nav>
+    <select id="theme-select" class="theme-select" onchange="applyTheme(this.value)" title="Switch theme">
+      <option value="default">Default</option>
+      <option value="stadium">Stadium</option>
+      <option value="field">Field</option>
+      <option value="bright">Bright</option>
+    </select>
+    <span id="conn-status" class="conn-status connected"><span class="conn-dot"></span>Connected</span>
+  </header>
+
+  <!-- ── DISPLAY VIEW ─────────────────────────────────── -->
+  <div class="view" id="view-display">
+    <div class="d-period-row" id="d-period-row" style="display:none"></div>
+    <div class="d-teams-row">
+      <div class="d-team">
+        <div class="d-team-name" id="d-away-name"></div>
+        <div class="d-team-score" id="d-away-score"></div>
+        <div class="d-team-extras" id="d-away-extras"></div>
+      </div>
+      <div class="d-divider">
+        <div class="d-possession-arrow" id="d-poss-arrow"></div>
+      </div>
+      <div class="d-team">
+        <div class="d-team-name" id="d-home-name"></div>
+        <div class="d-team-score" id="d-home-score"></div>
+        <div class="d-team-extras" id="d-home-extras"></div>
+      </div>
+    </div>
+    <div class="d-clocks-row" id="d-clocks-row">
+      <div class="d-single-clock" id="d-clock-wrap" style="display:none">
+        <div class="d-clock-value" id="d-clock"></div>
+        <div class="d-clock-label">clock</div>
+      </div>
+      <div class="d-single-clock" id="d-shot-clock-wrap" style="display:none">
+        <div class="d-clock-value" id="d-shot-clock"></div>
+        <div class="d-clock-label">shot clock</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCORE-ONLY VIEW ──────────────────────────────── -->
+  <div class="view" id="view-score">
+    <div class="d-teams-row">
+      <div class="d-team">
+        <div class="d-team-name" id="s-away-name"></div>
+        <div class="d-team-score" id="s-away-score"></div>
+      </div>
+      <div class="d-team">
+        <div class="d-team-name" id="s-home-name"></div>
+        <div class="d-team-score" id="s-home-score"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CLOCK-ONLY VIEW ──────────────────────────────── -->
+  <div class="view" id="view-clock">
+    <div class="clock-big" id="c-clock"></div>
+    <div class="clock-label">CLOCK</div>
+  </div>
+
+  <!-- ── SHOT CLOCK VIEW ──────────────────────────────── -->
+  <div class="view" id="view-shotclock">
+    <div class="clock-big" id="c-shot-clock"></div>
+    <div class="clock-label">SHOT CLOCK</div>
+  </div>
+
+  <!-- ── CONTROL VIEW ─────────────────────────────────── -->
+  <div class="view" id="view-control">
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Scoring</div>
+      <div class="ctrl-row">
+        <span style="width:70px;font-size:12px;color:var(--text-dim)" id="ctrl-away-label"></span>
+        <span class="ctrl-score-display" id="ctrl-away-score"></span>
+        <button class="btn-score" onclick="addScore('away',1)">+1</button>
+        <button class="btn-score" onclick="addScore('away',2)">+2</button>
+        <button class="btn-score" onclick="addScore('away',3)">+3</button>
+        <button class="btn-score negative" onclick="addScore('away',-1)">-1</button>
+        <button class="btn-score negative" onclick="addScore('away',-2)">-2</button>
+        <button class="btn-score negative" onclick="addScore('away',-3)">-3</button>
+      </div>
+      <div class="ctrl-row">
+        <span style="width:70px;font-size:12px;color:var(--text-dim)" id="ctrl-home-label"></span>
+        <span class="ctrl-score-display" id="ctrl-home-score"></span>
+        <button class="btn-score" onclick="addScore('home',1)">+1</button>
+        <button class="btn-score" onclick="addScore('home',2)">+2</button>
+        <button class="btn-score" onclick="addScore('home',3)">+3</button>
+        <button class="btn-score negative" onclick="addScore('home',-1)">-1</button>
+        <button class="btn-score negative" onclick="addScore('home',-2)">-2</button>
+        <button class="btn-score negative" onclick="addScore('home',-3)">-3</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Clock
+        <button class="btn ctrl-enable-toggle" id="clock-enable-btn" onclick="toggleConfig('clock','clock_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Direction</span>
+        <button class="btn btn-toggle" id="clock-dir-down" onclick="setClockDirection('down')">Count Down</button>
+        <button class="btn btn-toggle" id="clock-dir-up" onclick="setClockDirection('up')">Count Up</button>
+      </div>
+      <div class="ctrl-clock-display" id="c-clock-display"></div>
+      <div class="ctrl-row">
+        <button class="btn-primary" id="clock-toggle-btn" onclick="toggleClock()">Start</button>
+        <button class="btn" onclick="resetClock()">Reset</button>
+        <input id="clock-set-input" class="ctrl-input" type="text" placeholder="M:SS">
+        <button class="btn" onclick="setClockCustom()">Set</button>
+      </div>
+      <div class="ctrl-row">
+        <span style="font-size:12px;color:var(--text-dimmer)">Reset default:</span>
+        <input id="clock-default-input" class="ctrl-input" type="text" placeholder="M:SS">
+        <button class="btn" onclick="setClockDefault()">Update</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Shot Clock
+        <button class="btn ctrl-enable-toggle" id="shot-clock-enable-btn" onclick="toggleConfig('shot-clock','shot_clock_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Direction</span>
+        <button class="btn btn-toggle" id="shot-clock-dir-down" onclick="setShotClockDirection('down')">Count Down</button>
+        <button class="btn btn-toggle" id="shot-clock-dir-up" onclick="setShotClockDirection('up')">Count Up</button>
+      </div>
+      <div class="ctrl-clock-display" id="c-shot-clock-display"></div>
+      <div class="ctrl-row">
+        <button class="btn-primary" id="shot-clock-toggle-btn" onclick="toggleShotClock()">Start</button>
+        <button class="btn" onclick="resetShotClock()">Reset</button>
+        <input id="shot-clock-set-input" class="ctrl-input" type="number" min="0" placeholder="sec">
+        <button class="btn" onclick="setShotClockCustom()">Set</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Quick set:</span>
+        <button class="btn" onclick="quickSetShotClock(25)">:25</button>
+        <button class="btn" onclick="quickSetShotClock(30)">:30</button>
+        <button class="btn" onclick="quickSetShotClock(35)">:35</button>
+        <button class="btn" onclick="quickSetShotClock(40)">:40</button>
+      </div>
+      <div class="ctrl-row">
+        <span style="font-size:12px;color:var(--text-dimmer)">Reset default:</span>
+        <input id="shot-clock-default-input" class="ctrl-input" type="number" min="0" placeholder="sec">
+        <button class="btn" onclick="setShotClockDefault()">Update</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Periods
+        <button class="btn ctrl-enable-toggle" id="periods-enable-btn" onclick="toggleConfig('periods','periods_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Number of periods</span>
+        <select id="num-periods-select" class="ctrl-input" onchange="setNumPeriods(this.value)">
+          <option value="1">1</option>
+          <option value="2">2 (Halves)</option>
+          <option value="3">3</option>
+          <option value="4">4 (Quarters)</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </div>
+      <div class="ctrl-row" id="period-buttons"></div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Timeouts
+        <button class="btn ctrl-enable-toggle" id="timeouts-enable-btn" onclick="toggleConfig('timeouts','timeouts_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Per team</span>
+        <select id="timeouts-per-team-select" class="ctrl-input" onchange="setTimeoutsPerTeam(this.value)">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label" id="to-away-label"></span>
+        <span id="to-away-count" style="font-family:monospace"></span>
+        <button class="btn" onclick="useTimeout('away')">Use</button>
+        <button class="btn" onclick="restoreTimeout('away')">Restore</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label" id="to-home-label"></span>
+        <span id="to-home-count" style="font-family:monospace"></span>
+        <button class="btn" onclick="useTimeout('home')">Use</button>
+        <button class="btn" onclick="restoreTimeout('home')">Restore</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Counter
+        <button class="btn ctrl-enable-toggle" id="counter-enable-btn" onclick="toggleConfig('counter','counter_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Label</span>
+        <input id="counter-label-input" class="team-name-input" type="text" maxlength="20" placeholder="Fouls">
+        <button class="btn" onclick="saveCounterLabel()">Save</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label" id="counter-away-label"></span>
+        <span class="ctrl-score-display" id="counter-away-value"></span>
+        <button class="btn-score" onclick="updateCounter('away',1)">+1</button>
+        <button class="btn-score negative" onclick="updateCounter('away',-1)">-1</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label" id="counter-home-label"></span>
+        <span class="ctrl-score-display" id="counter-home-value"></span>
+        <button class="btn-score" onclick="updateCounter('home',1)">+1</button>
+        <button class="btn-score negative" onclick="updateCounter('home',-1)">-1</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Possession
+        <button class="btn ctrl-enable-toggle" id="possession-enable-btn" onclick="toggleConfig('possession','possession_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <button class="btn btn-toggle" id="poss-away-btn" onclick="setPossession('away')"></button>
+        <button class="btn btn-toggle" id="poss-home-btn" onclick="setPossession('home')"></button>
+        <button class="btn" onclick="setPossession(null)">Clear</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Flag
+        <button class="btn ctrl-enable-toggle" id="flag-enable-btn" onclick="toggleConfig('flag','flag_enabled')"></button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Label</span>
+        <input id="flag-label-input" class="team-name-input" type="text" maxlength="20" placeholder="Bonus">
+        <button class="btn" onclick="saveFlagLabel()">Save</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label" id="flag-away-label"></span>
+        <button class="btn btn-toggle" id="flag-away-btn" onclick="toggleFlag('away')"></button>
+        <span class="ctrl-sub-label" id="flag-home-label"></span>
+        <button class="btn btn-toggle" id="flag-home-btn" onclick="toggleFlag('home')"></button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Team Names</div>
+      <div class="ctrl-row">
+        <span style="font-size:12px;color:var(--text-dim);">Away</span>
+        <input class="team-name-input" id="edit-away" type="text" maxlength="20" placeholder="Away">
+        <span style="font-size:12px;color:var(--text-dim);">Home</span>
+        <input class="team-name-input" id="edit-home" type="text" maxlength="20" placeholder="Home">
+        <button class="btn" onclick="saveTeamNames()">Save</button>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-header">Game Status</div>
+      <div class="ctrl-row">
+        <select id="status-select" class="ctrl-input" onchange="setStatus(this.value)">
+          <option value="active">Active</option>
+          <option value="final">Final</option>
+        </select>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ── State ────────────────────────────────────────────
+    const params = new URLSearchParams(window.location.search);
+    const gameId = params.get('game');
+    let view = params.get('view') || 'display';
+    let state = null;
+    let failCount = 0;
+
+    // ── Theme ────────────────────────────────────────────
+    function applyTheme(t) {
+      if (t === 'default') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem('mbTheme', t);
+      const sel = document.getElementById('theme-select');
+      if (sel) sel.value = t;
+    }
+    (function() { applyTheme(localStorage.getItem('mbTheme') || 'default'); })();
+
+    if (!gameId) { window.location.href = '/'; }
+
+    // ── Helpers ──────────────────────────────────────────
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtClock(secs, direction) {
+      const s = Math.max(0, secs);
+      if (direction === 'up') {
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const ss = s % 60;
+        return h > 0
+          ? `${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`
+          : `${m}:${String(ss).padStart(2,'0')}`;
+      }
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function parseMmSs(raw, fallback) {
+      const t = raw.trim();
+      const m = t.match(/^(\d+):(\d{1,2})$/);
+      if (m) return parseInt(m[1]) * 60 + parseInt(m[2]);
+      const n = parseInt(t);
+      return Number.isFinite(n) ? n : fallback;
+    }
+    function setText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    // ── View switching ───────────────────────────────────
+    function switchView(v) {
+      view = v;
+      const url = new URL(window.location);
+      url.searchParams.set('view', v);
+      history.replaceState(null, '', url);
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + v).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + v).classList.add('active');
+      if (state) render();
+    }
+
+    // ── Polling — server is source of truth ─────────────
+    function setConnStatus(ok) {
+      const el = document.getElementById('conn-status');
+      if (!el) return;
+      if (ok) {
+        el.className = 'conn-status connected';
+        el.innerHTML = '<span class="conn-dot"></span>Connected';
+      } else {
+        el.className = 'conn-status lost';
+        el.innerHTML = '<span class="conn-dot"></span>Signal Lost';
+      }
+    }
+
+    async function poll() {
+      try {
+        const resp = await fetch('/api/generic/games/' + gameId);
+        if (!resp.ok) { failCount++; if (failCount >= 3) setConnStatus(false); return; }
+        state = await resp.json();
+        failCount = 0;
+        setConnStatus(true);
+        render();
+      } catch (e) { failCount++; if (failCount >= 3) setConnStatus(false); }
+    }
+
+    // ── Render ───────────────────────────────────────────
+    function periodLabel() {
+      const noun = state.num_periods === 2 ? 'Half' : state.num_periods === 4 ? 'Quarter' : 'Period';
+      const ordinal = ['','1st','2nd','3rd','4th','5th','6th'][state.current_period] || `${state.current_period}th`;
+      return `${ordinal} ${noun}`;
+    }
+
+    function teamExtrasHtml(team) {
+      let parts = [];
+      if (state.timeouts_enabled) {
+        const used = state.timeouts_per_team - state[team + '_timeouts'];
+        let dots = '';
+        for (let i = 0; i < state.timeouts_per_team; i++) {
+          dots += `<span class="d-timeout-dot${i < used ? ' used' : ''}"></span>`;
+        }
+        parts.push(`<div class="d-timeout-dots">${dots}</div>`);
+      }
+      if (state.counter_enabled) {
+        parts.push(`<div>${esc(state.counter_label)}: ${state[team + '_counter']}</div>`);
+      }
+      if (state.flag_enabled && state[team + '_flag']) {
+        parts.push(`<div class="d-flag-badge">${esc(state.flag_label)}</div>`);
+      }
+      return parts.join('');
+    }
+
+    function render() {
+      if (!state) return;
+      renderHeader();
+      renderTabs();
+      renderClockElements();
+      if      (view === 'display')   renderDisplay();
+      else if (view === 'score')     renderScore();
+      else if (view === 'control')   renderControl();
+    }
+
+    function renderHeader() {
+      setText('header-score', `${state.away_team} ${state.away_score} – ${state.home_score} ${state.home_team}`);
+    }
+
+    function renderTabs() {
+      document.getElementById('tab-clock').style.display = state.clock_enabled ? '' : 'none';
+      document.getElementById('tab-shotclock').style.display = state.shot_clock_enabled ? '' : 'none';
+    }
+
+    function renderClockElements() {
+      const cVal = fmtClock(state.clock, state.clock_direction);
+      const cRun = state.clock_running;
+      const scVal = fmtClock(state.shot_clock, state.shot_clock_direction);
+      const scRun = state.shot_clock_running;
+
+      [['d-clock', cVal, cRun], ['c-clock', cVal, cRun], ['c-clock-display', cVal, cRun]]
+        .forEach(([id, text, run]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = text;
+          el.classList.toggle('running', run);
+        });
+      [['d-shot-clock', scVal, scRun], ['c-shot-clock', scVal, scRun], ['c-shot-clock-display', scVal, scRun]]
+        .forEach(([id, text, run]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = text;
+          el.classList.toggle('running', run);
+        });
+
+      document.getElementById('d-clock-wrap').style.display = state.clock_enabled ? '' : 'none';
+      document.getElementById('d-shot-clock-wrap').style.display = state.shot_clock_enabled ? '' : 'none';
+    }
+
+    function renderDisplay() {
+      setText('d-away-name', state.away_team);
+      setText('d-away-score', state.away_score);
+      setText('d-home-name', state.home_team);
+      setText('d-home-score', state.home_score);
+      document.getElementById('d-away-extras').innerHTML = teamExtrasHtml('away');
+      document.getElementById('d-home-extras').innerHTML = teamExtrasHtml('home');
+
+      const periodRow = document.getElementById('d-period-row');
+      if (state.periods_enabled) {
+        periodRow.style.display = '';
+        periodRow.textContent = periodLabel();
+      } else {
+        periodRow.style.display = 'none';
+      }
+
+      const arrowEl = document.getElementById('d-poss-arrow');
+      if (state.possession_enabled && state.possession) {
+        arrowEl.textContent = state.possession === 'away' ? '◀' : '▶';
+      } else {
+        arrowEl.textContent = '';
+      }
+    }
+
+    function renderScore() {
+      setText('s-away-name', state.away_team);
+      setText('s-away-score', state.away_score);
+      setText('s-home-name', state.home_team);
+      setText('s-home-score', state.home_score);
+    }
+
+    function renderPeriodButtons() {
+      const el = document.getElementById('period-buttons');
+      let html = '';
+      for (let i = 1; i <= state.num_periods; i++) {
+        html += `<button class="btn btn-period${i === state.current_period ? ' current' : ''}" onclick="setPeriod(${i})">${i}</button>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function renderControl() {
+      setText('ctrl-away-label', state.away_team);
+      setText('ctrl-away-score', state.away_score);
+      setText('ctrl-home-label', state.home_team);
+      setText('ctrl-home-score', state.home_score);
+
+      setEnableBtn('clock-enable-btn', state.clock_enabled);
+      setEnableBtn('shot-clock-enable-btn', state.shot_clock_enabled);
+      setEnableBtn('periods-enable-btn', state.periods_enabled);
+      setEnableBtn('timeouts-enable-btn', state.timeouts_enabled);
+      setEnableBtn('counter-enable-btn', state.counter_enabled);
+      setEnableBtn('possession-enable-btn', state.possession_enabled);
+      setEnableBtn('flag-enable-btn', state.flag_enabled);
+
+      document.getElementById('clock-dir-down').classList.toggle('on', state.clock_direction === 'down');
+      document.getElementById('clock-dir-up').classList.toggle('on', state.clock_direction === 'up');
+      document.getElementById('shot-clock-dir-down').classList.toggle('on', state.shot_clock_direction === 'down');
+      document.getElementById('shot-clock-dir-up').classList.toggle('on', state.shot_clock_direction === 'up');
+
+      document.getElementById('clock-toggle-btn').textContent = state.clock_running ? 'Stop' : 'Start';
+      document.getElementById('shot-clock-toggle-btn').textContent = state.shot_clock_running ? 'Stop' : 'Start';
+
+      setIfNotFocused('clock-default-input', fmtClock(state.clock_default, state.clock_direction));
+      setIfNotFocused('shot-clock-default-input', state.shot_clock_default);
+
+      const numPeriodsSel = document.getElementById('num-periods-select');
+      if (document.activeElement !== numPeriodsSel) numPeriodsSel.value = state.num_periods;
+      renderPeriodButtons();
+
+      const perTeamSel = document.getElementById('timeouts-per-team-select');
+      if (document.activeElement !== perTeamSel) perTeamSel.value = state.timeouts_per_team;
+      setText('to-away-label', state.away_team);
+      setText('to-home-label', state.home_team);
+      setText('to-away-count', `${state.away_timeouts} / ${state.timeouts_per_team}`);
+      setText('to-home-count', `${state.home_timeouts} / ${state.timeouts_per_team}`);
+
+      setIfNotFocused('counter-label-input', state.counter_label);
+      setText('counter-away-label', state.away_team);
+      setText('counter-home-label', state.home_team);
+      setText('counter-away-value', state.away_counter);
+      setText('counter-home-value', state.home_counter);
+
+      const possAway = document.getElementById('poss-away-btn');
+      const possHome = document.getElementById('poss-home-btn');
+      possAway.textContent = state.away_team;
+      possHome.textContent = state.home_team;
+      possAway.classList.toggle('on', state.possession === 'away');
+      possHome.classList.toggle('on', state.possession === 'home');
+
+      setIfNotFocused('flag-label-input', state.flag_label);
+      setText('flag-away-label', state.away_team);
+      setText('flag-home-label', state.home_team);
+      document.getElementById('flag-away-btn').textContent = state.away_flag ? 'ON' : 'OFF';
+      document.getElementById('flag-away-btn').classList.toggle('on', state.away_flag);
+      document.getElementById('flag-home-btn').textContent = state.home_flag ? 'ON' : 'OFF';
+      document.getElementById('flag-home-btn').classList.toggle('on', state.home_flag);
+
+      setIfNotFocused('edit-away', state.away_team);
+      setIfNotFocused('edit-home', state.home_team);
+
+      const statusSel = document.getElementById('status-select');
+      if (document.activeElement !== statusSel) statusSel.value = state.status;
+    }
+
+    function setEnableBtn(id, enabled) {
+      const el = document.getElementById(id);
+      el.textContent = enabled ? 'Enabled' : 'Disabled';
+      el.classList.toggle('btn-primary', enabled);
+    }
+
+    function setIfNotFocused(id, val) {
+      const el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = val;
+    }
+
+    // ── Actions ──────────────────────────────────────────
+    async function api(endpoint, body = null) {
+      const opts = { method: 'PATCH' };
+      if (body !== null) {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(body);
+      }
+      const resp = await fetch(`/api/generic/games/${gameId}/${endpoint}`, opts);
+      if (resp.ok) { state = await resp.json(); render(); }
+    }
+
+    async function addScore(team, delta) { await api('score', { team, delta }); }
+    async function saveTeamNames() {
+      const away = document.getElementById('edit-away').value.trim();
+      const home = document.getElementById('edit-home').value.trim();
+      await api('teams', { away_team: away || undefined, home_team: home || undefined });
+    }
+    async function setStatus(status) { await api('status', { status }); }
+
+    async function toggleConfig(endpointPrefix, field) {
+      const next = !state[field];
+      await api(`${endpointPrefix}/config`, { enabled: next });
+    }
+
+    // Main clock
+    async function setClockDirection(dir) { await api('clock/config', { direction: dir }); }
+    async function toggleClock() { await api(state.clock_running ? 'clock/stop' : 'clock/start'); }
+    async function resetClock() { await api('clock/reset'); }
+    async function setClockCustom() {
+      const raw = document.getElementById('clock-set-input').value;
+      if (!raw.trim()) return;
+      await api('clock', { seconds: parseMmSs(raw, state.clock) });
+      document.getElementById('clock-set-input').value = '';
+    }
+    async function setClockDefault() {
+      const raw = document.getElementById('clock-default-input').value;
+      if (!raw.trim()) return;
+      await api('clock/default', { seconds: parseMmSs(raw, state.clock_default) });
+    }
+
+    // Shot clock
+    async function setShotClockDirection(dir) { await api('shot-clock/config', { direction: dir }); }
+    async function toggleShotClock() { await api(state.shot_clock_running ? 'shot-clock/stop' : 'shot-clock/start'); }
+    async function resetShotClock() { await api('shot-clock/reset'); }
+    async function setShotClockCustom() {
+      const raw = document.getElementById('shot-clock-set-input').value;
+      if (!raw.trim()) return;
+      await api('shot-clock', { seconds: parseInt(raw) || 0 });
+      document.getElementById('shot-clock-set-input').value = '';
+    }
+    async function quickSetShotClock(seconds) { await api('shot-clock', { seconds }); }
+    async function setShotClockDefault() {
+      const raw = document.getElementById('shot-clock-default-input').value;
+      if (!raw.trim()) return;
+      await api('shot-clock/default', { seconds: parseInt(raw) || 0 });
+    }
+
+    // Periods
+    async function setNumPeriods(n) { await api('periods/config', { num_periods: parseInt(n) }); }
+    async function setPeriod(p) { await api('period', { period: p }); }
+
+    // Timeouts
+    async function setTimeoutsPerTeam(n) { await api('timeouts/config', { per_team: parseInt(n) }); }
+    async function useTimeout(team) { await api('timeout', { team }); }
+    async function restoreTimeout(team) { await api('timeout/restore', { team }); }
+
+    // Counter
+    async function saveCounterLabel() {
+      const label = document.getElementById('counter-label-input').value.trim();
+      await api('counter/config', { label: label || 'Counter' });
+    }
+    async function updateCounter(team, delta) { await api('counter', { team, delta }); }
+
+    // Possession
+    async function setPossession(team) { await api('possession', { team }); }
+
+    // Flag
+    async function saveFlagLabel() {
+      const label = document.getElementById('flag-label-input').value.trim();
+      await api('flag/config', { label: label || 'Flag' });
+    }
+    async function toggleFlag(team) {
+      const active = !(team === 'home' ? state.home_flag : state.away_flag);
+      await api('flag', { team, active });
+    }
+
+    // ── Boot ─────────────────────────────────────────────
+    switchView(view);
+    poll();
+    setInterval(poll, 200);
+  </script>
+</body>
+</html>
