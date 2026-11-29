@@ -328,7 +328,7 @@
         <select id="sport-select" onchange="updateSportFields()">
           <option value="football">Flag Football</option>
           <option value="baseball">Baseball / Wiffleball</option>
-          <option value="basketball">Basketball (1-on-1)</option>
+          <option value="generic">Generic Game (1v1)</option>
           <option value="pighorse">PIG / HORSE</option>
         </select>
       </div>
@@ -382,15 +382,9 @@
         </div>
       </div>
 
-      <!-- Basketball-specific fields -->
-      <div id="fields-basketball" style="display:none">
-        <div class="form-row">
-          <div class="form-group">
-            <label>Clock Length (M:SS)</label>
-            <input id="bk-game-clock" type="text" value="10:00" placeholder="10:00">
-          </div>
-        </div>
-      </div>
+      <!-- Generic Game has no extra fields at creation — everything (clock,
+           shot clock, periods, timeouts, counter, possession, flag) is
+           toggled on/off later from its Control view. -->
 
       <!-- PIG/HORSE-specific fields -->
       <div id="fields-pighorse" style="display:none">
@@ -432,7 +426,7 @@
     const SPORT_API = {
       football: '/api/football/games',
       baseball: '/api/baseball/games',
-      basketball: '/api/basketball/games',
+      generic: '/api/generic/games',
       pighorse: '/api/pighorse/games',
     };
 
@@ -457,7 +451,7 @@
       el.innerHTML = allGames.map(g => {
         if (g._sport === 'football') return renderFootballCard(g);
         if (g._sport === 'baseball') return renderBaseballCard(g);
-        if (g._sport === 'basketball') return renderBasketballCard(g);
+        if (g._sport === 'generic') return renderGenericCard(g);
         if (g._sport === 'pighorse') return renderPigHorseCard(g);
         return '';
       }).join('');
@@ -594,15 +588,23 @@
         </div>`;
     }
 
-    function renderBasketballCard(g) {
+    function renderGenericCard(g) {
       const isFinal = g.status === 'final';
       const dotClass = isFinal ? 'dot-final' : 'dot-active';
-      const clock = `${fmtMmSs(g.game_clock)}${g.game_clock_running ? ' ▶' : ''}`;
+      const stateParts = [];
+      if (g.periods_enabled) {
+        const noun = g.num_periods === 2 ? 'Half' : g.num_periods === 4 ? 'Quarter' : 'Period';
+        const ordinal = ['','1st','2nd','3rd','4th','5th','6th'][g.current_period] || `${g.current_period}th`;
+        stateParts.push(`${ordinal} ${noun}`);
+      }
+      if (g.clock_enabled) {
+        stateParts.push(`${fmtMmSs(g.clock)}${g.clock_running ? ' ▶' : ''}`);
+      }
       return `
         <div class="card">
           <div class="card-sport">
             <span class="status-dot ${dotClass}"></span>
-            Basketball (1-on-1)
+            Generic Game (1v1)
           </div>
           <table class="box-table">
             <tbody>
@@ -616,13 +618,12 @@
               </tr>
             </tbody>
           </table>
-          <div class="card-state">${isFinal ? 'Final' : clock}</div>
+          <div class="card-state">${isFinal ? 'Final' : (stateParts.join(' · ') || '&nbsp;')}</div>
           <div class="card-actions">
-            <a href="/basketball.html?game=${g.id}&view=display" class="btn">Display</a>
-            <a href="/basketball.html?game=${g.id}&view=score" class="btn">Score</a>
-            <a href="/basketball.html?game=${g.id}&view=clock" class="btn">Clock</a>
-            <a href="/basketball.html?game=${g.id}&view=control" class="btn">Control</a>
-            <button class="btn btn-danger" onclick="deleteGame('basketball','${g.id}')">Delete</button>
+            <a href="/generic.html?game=${g.id}&view=display" class="btn">Display</a>
+            <a href="/generic.html?game=${g.id}&view=score" class="btn">Score</a>
+            <a href="/generic.html?game=${g.id}&view=control" class="btn">Control</a>
+            <button class="btn btn-danger" onclick="deleteGame('generic','${g.id}')">Delete</button>
           </div>
         </div>`;
     }
@@ -666,7 +667,6 @@
       document.getElementById('fields-team-names').style.display = sport === 'pighorse' ? 'none' : '';
       document.getElementById('fields-football').style.display = sport === 'football' ? '' : 'none';
       document.getElementById('fields-baseball').style.display = sport === 'baseball' ? '' : 'none';
-      document.getElementById('fields-basketball').style.display = sport === 'basketball' ? '' : 'none';
       document.getElementById('fields-pighorse').style.display = sport === 'pighorse' ? '' : 'none';
       const phList = document.getElementById('ph-players-list');
       if (sport === 'pighorse' && phList.children.length === 0) {
@@ -714,12 +714,9 @@
         const bsoStyle   = document.getElementById('bso-style').value;
         url  = '/api/baseball/games';
         body = { home_team: homeTeam, away_team: awayTeam, num_innings: numInnings, bso_style: bsoStyle };
-      } else if (sport === 'basketball') {
-        const gcRaw    = document.getElementById('bk-game-clock').value.trim();
-        const gcMatch  = gcRaw.match(/^(\d+):(\d{1,2})$/);
-        const gameClock = gcMatch ? parseInt(gcMatch[1]) * 60 + parseInt(gcMatch[2]) : (parseInt(gcRaw) || 600);
-        url  = '/api/basketball/games';
-        body = { home_team: homeTeam, away_team: awayTeam, game_clock: gameClock };
+      } else if (sport === 'generic') {
+        url  = '/api/generic/games';
+        body = { home_team: homeTeam, away_team: awayTeam };
       } else if (sport === 'pighorse') {
         const style = document.getElementById('ph-style').value;
         const names = Array.from(document.querySelectorAll('.ph-player-input'))

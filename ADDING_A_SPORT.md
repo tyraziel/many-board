@@ -114,6 +114,29 @@ If a sport needs a one-time setup choice that can't change afterward (PIG/HORSE'
 **no update endpoint at all**. The absence of a PATCH route *is* the "immutable
 after creation" rule — don't add one "just in case."
 
+### Optional features, toggled anytime (not locked in at creation)
+
+The opposite case from the one above: a feature that's sometimes relevant and
+sometimes not, where the operator should be able to flip it on or off mid-game
+rather than commit to it up front. Generic Game does this for its clock, shot
+clock, periods, timeouts, counter, possession indicator, and flag — none of
+them exist in the `*Create` schema at all; every game starts with them off.
+
+The pattern: one `*_enabled: bool` field per feature (plus whatever config it
+needs — a label, a count, a direction), and a `PATCH /{id}/<feature>/config`
+endpoint that does a partial update of just that feature's config fields
+(`TeamNamesUpdate`-style: every field optional, only supplied ones change).
+Keep each feature's own action endpoints (e.g. `/clock/start`) working
+regardless of whether `*_enabled` is true — the flag only controls whether the
+*frontend* shows that feature's controls/display, not whether the backend
+will accept the action. This keeps "turn it on" cheap (flip one bool) instead
+of needing to reconstruct state that was never being tracked.
+
+On the frontend, a disabled feature's dedicated tab (if it has one, like a
+fullscreen clock view) should hide itself from the tab bar entirely — check
+`state.<feature>_enabled` in the same render pass that updates everything
+else, rather than leaving an irrelevant tab visible.
+
 ### Three schemas
 
 | Schema | Purpose |

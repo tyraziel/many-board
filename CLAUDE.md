@@ -58,18 +58,18 @@ src/manyboard/
   models/
     football.py             # FootballGame, FootballGameCreate, FootballGameRead
     baseball.py             # BaseballGame, BaseballGameCreate, BaseballGameRead
-    basketball.py           # BasketballGame, BasketballGameCreate, BasketballGameRead
+    generic.py              # GenericGame, GenericGameCreate, GenericGameRead
     pighorse.py             # PigHorseGame, PigHorseGameCreate, PigHorseGameRead, Player
   routers/
     football.py             # All /api/football/games/* endpoints
     baseball.py             # All /api/baseball/games/* endpoints
-    basketball.py           # All /api/basketball/games/* endpoints
+    generic.py              # All /api/generic/games/* endpoints
     pighorse.py             # All /api/pighorse/games/* endpoints
   static/
     index.html              # Game list / lobby (polls every 1s)
     football.html           # Live football scoreboard (polls every 200ms)
     baseball.html           # Live baseball scoreboard (polls every 200ms)
-    basketball.html         # Live basketball scoreboard (polls every 200ms)
+    generic.html            # Live Generic Game board (polls every 200ms)
     pighorse.html           # Live PIG/HORSE board (polls every 200ms)
     favicon.svg             # SVG favicon (served as /favicon.svg)
 
@@ -80,7 +80,7 @@ tests/
   test_api/
     test_football.py
     test_baseball.py
-    test_basketball.py
+    test_generic.py
     test_pighorse.py
 ```
 
@@ -211,26 +211,44 @@ Stats (`stat` field values): `singles`, `doubles`, `triples`, `hrs`, `strikeouts
 `batting` fields: `at_bat` (str), `next_up` (str), `at_bat_visible` (bool), `next_up_visible` (bool).
 All optional — only supplied fields are updated. Modern view renders banners when visible and non-empty.
 
-### Basketball — `/api/basketball/games`
+### Generic Game — `/api/generic/games`
+A 1v1 scoreboard for whatever game comes up. Only team names and score are
+always on; everything else is a toggle the operator can flip at any point
+during the game via a `*/config` endpoint — not a one-time choice at creation
+the way PIG/HORSE's `game_style` is.
+
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/` | Create game |
+| POST | `/` | Create game (`home_team`, `away_team`) |
 | GET | `/` | List games |
 | GET | `/{id}` | Get game |
 | DELETE | `/{id}` | Delete game |
 | PATCH | `/{id}/score` | Add/subtract score (`team`, `delta` — e.g. 1/2/3/-1/-2/-3) |
 | PATCH | `/{id}/teams` | Update team names |
-| PATCH | `/{id}/game-clock` | Set clock (seconds) |
-| PATCH | `/{id}/game-clock/start` | Start clock |
-| PATCH | `/{id}/game-clock/stop` | Stop clock |
-| PATCH | `/{id}/game-clock/reset` | Reset clock to default |
-| PATCH | `/{id}/game-clock/default` | Change clock reset duration |
 | PATCH | `/{id}/status` | Set game status string |
+| PATCH | `/{id}/clock/config` | Toggle main clock on/off, set direction (`down`/`up`) |
+| PATCH | `/{id}/clock` | Set clock to any value (stops it) |
+| PATCH | `/{id}/clock/start` \| `/stop` \| `/reset` | Start/stop/reset the clock |
+| PATCH | `/{id}/clock/default` | Change the clock's reset value |
+| PATCH | `/{id}/shot-clock/config` | Same shape as the main clock, a second instance |
+| PATCH | `/{id}/shot-clock` | Set to any value — not limited to the quick-set presets |
+| PATCH | `/{id}/shot-clock/start` \| `/stop` \| `/reset` \| `/default` | Same as the main clock |
+| PATCH | `/{id}/periods/config` | Toggle periods on/off, set `num_periods` (1-6) |
+| PATCH | `/{id}/period` | Jump directly to any period (operator picks, no auto-advance) |
+| PATCH | `/{id}/timeouts/config` | Toggle timeouts on/off, set `per_team` (1-4) — resets both teams' counts |
+| PATCH | `/{id}/timeout` | Use one (`team`), floors at 0 |
+| PATCH | `/{id}/timeout/restore` | Restore one (`team`), ceilings at `timeouts_per_team` |
+| PATCH | `/{id}/counter/config` | Toggle on/off, set a custom `label` (e.g. "Fouls") |
+| PATCH | `/{id}/counter` | Add/subtract (`team`, `delta`), floors at 0 |
+| PATCH | `/{id}/possession/config` | Toggle the possession indicator on/off |
+| PATCH | `/{id}/possession` | Set which side has it (`team`: `"home"`/`"away"`/`null` to clear) |
+| PATCH | `/{id}/flag/config` | Toggle on/off, set a custom `label` (e.g. "Bonus") |
+| PATCH | `/{id}/flag` | Set one team's flag on/off independently (`team`, `active`) |
 
-Deliberately minimal: a single countdown clock (no periods/quarters, no shot
-clock), no fouls, no possession tracking. Scoring is add-only from the buttons
-in Control (+1/+2/+3) plus matching correction buttons (-1/-2/-3) — the
-`score` endpoint itself just takes an arbitrary `delta`, floored at zero.
+A down-counting clock can't be started at zero (floor protection, same as
+football); an up-counting one has no such floor — it just runs until stopped.
+Neither clock auto-resets when the period changes; the operator resets
+manually, same as football's clocks not auto-resetting at half transitions.
 
 ### PIG / HORSE — `/api/pighorse/games`
 | Method | Path | Description |
@@ -328,16 +346,19 @@ game).
 
 Baseball index cards link to both `?view=scoreboard` and `?view=modern` plus Ump and Control.
 
-**Basketball (`basketball.html`)**
+**Generic Game (`generic.html`)**
 | Tab | Purpose |
 |-----|---------|
-| Display | Clock + both team scores, combined |
-| Score | Both team scores only, no clock |
-| Clock | Fullscreen Orbitron clock only |
-| Control | Scoring (+1/+2/+3, -1/-2/-3 per team), clock set/start/stop/reset/default, team names, status |
+| Display | Score, and whichever of period/clock/shot clock/timeouts/counter/possession/flag are currently enabled |
+| Score | Both team scores only, nothing else |
+| Clock | Fullscreen main clock — hidden from the tab bar when the clock is disabled |
+| Shot Clock | Fullscreen shot clock — hidden from the tab bar when the shot clock is disabled |
+| Control | Every toggle (each with its own enable button) plus the controls for whichever are on, team names, status |
 
 Intentionally has no Ref view — Control already covers everything an operator
-needs for a game this simple.
+needs. Every feature besides score/teams defaults off on a new game and gets
+turned on from Control as the game calls for it — nothing is locked in at
+creation.
 
 **PIG / HORSE (`pighorse.html`)**
 | Tab | Purpose |
