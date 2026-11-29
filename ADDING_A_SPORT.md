@@ -110,8 +110,9 @@ up one entry by scanning the parsed list and raise 404 if not found — there's
 no second table, so there's no foreign key to violate.
 
 If a sport needs a one-time setup choice that can't change afterward (PIG/HORSE's
-`game_style` — PIG or HORSE), set it only in the `*Create` schema and give it
-**no update endpoint at all**. The absence of a PATCH route *is* the "immutable
+`word` — defaulting to `"P I G"`, but any space-delimited string works), set it
+only in the `*Create` schema and give it **no update endpoint at all**. The
+absence of a PATCH route *is* the "immutable
 after creation" rule — don't add one "just in case."
 
 ### Optional features, toggled anytime (not locked in at creation)

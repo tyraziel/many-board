@@ -4,7 +4,7 @@ Score and team names are the only things always on. Everything else (main
 clock, shot clock, periods, timeouts, a per-team counter, a possession
 indicator, a per-team flag) is a toggle the operator can flip on or off at
 any point during the game — not a one-time choice made at creation, the way
-PIG/HORSE's game_style is. Each toggle has its own `*_enabled` field, and the
+PIG/HORSE's `word` is. Each toggle has its own `*_enabled` field, and the
 frontend shows/hides that feature's controls and display accordingly.
 """
 

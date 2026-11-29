@@ -36,11 +36,13 @@ until it's frozen.
 | 21 | Maybe this should just be "generic game" Score / teams always a thing So main c… | 23:50:32 | 37s | 5m 47s |
 | 22 | I think this is 1v1 generic board. So only 2 teams. I like the counter per team… | 23:56:56 | 59s | 1m 18s |
 | 23 | Shot clock can also be an arbitrary number of seconds. Not just the quick set.… | 23:59:12 | 7m 31s | 0s |
-| 24 | [Image: original 1280x2200, displayed at 1164x2000. Multiply coordinates by 1.1… | 00:06:44 | 1m 13s | — |
+| 24 | [Image: original 1280x2200, displayed at 1164x2000. Multiply coordinates by 1.1… | 00:06:44 | 2m 4s | 2s |
+| 25 | I guess PIG / HORSE could be generalized with any string of letters, space deli… | 00:08:49 | 27s | 59m 19s ⏳ |
+| 26 | Keep it PIG/HORSE | 01:08:35 | 5m 1s | — |
 
-**Total turns:** 24
-**Total agent time:** 56m 10s
-**Total human think time:** 19m 46s
-**Average think time:** 1m 48s
-**Think-time outliers excluded (>15m):** 8
-**Tokens (input / output / cache write / cache read):** 1,061 / 539,634 / 3,060,597 / 145,038,418
+**Total turns:** 26
+**Total agent time:** 1h 2m
+**Total human think time:** 19m 48s
+**Average think time:** 1m 39s
+**Think-time outliers excluded (>15m):** 9
+**Tokens (input / output / cache write / cache read):** 1,263 / 599,036 / 3,193,889 / 199,902,466

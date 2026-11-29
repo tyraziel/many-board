@@ -152,20 +152,22 @@
     /* ════════════════════════════════════════════════════════
        LETTER BADGES (shared between Display and Control)
     ════════════════════════════════════════════════════════ */
-    .ph-letters { display: flex; gap: 8px; }
+    .ph-letters { display: flex; gap: 8px; flex-wrap: wrap; }
     .ph-letter {
-      width: clamp(32px, 5vh, 48px);
+      min-width: clamp(32px, 5vh, 48px);
       height: clamp(32px, 5vh, 48px);
+      padding: 0 10px;
       border-radius: 8px;
       border: 2px solid var(--border-dark);
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       font-family: 'Orbitron', monospace;
       font-weight: 700;
-      font-size: clamp(14px, 2.2vh, 20px);
+      font-size: clamp(12px, 1.8vh, 18px);
       color: var(--text-dimmer);
       flex-shrink: 0;
+      white-space: nowrap;
     }
     .ph-letter.active {
       background: var(--accent);
@@ -348,7 +350,9 @@
     let state = null;
     let failCount = 0;
 
-    const STYLE_WORD = { pig: 'PIG', horse: 'HORSE' };
+    function tokensFor(word) {
+      return word.split(/\s+/).filter(Boolean);
+    }
 
     // ── Theme ────────────────────────────────────────────
     function applyTheme(t) {
@@ -406,13 +410,13 @@
     // ── Render ───────────────────────────────────────────
     function render() {
       if (!state) return;
-      const word = STYLE_WORD[state.game_style] || state.game_style.toUpperCase();
-      document.getElementById('header-style').textContent = word;
-      if      (view === 'display') renderDisplay(word);
-      else if (view === 'control') renderControl(word);
+      const tokens = tokensFor(state.word);
+      document.getElementById('header-style').textContent = tokens.join('');
+      if      (view === 'display') renderDisplay(tokens);
+      else if (view === 'control') renderControl(tokens);
     }
 
-    function renderDisplay(word) {
+    function renderDisplay(tokens) {
       const el = document.getElementById('ph-display-list');
       if (!state.players.length) {
         el.innerHTML = '<div class="ph-empty">No players yet — add some from Control.</div>';
@@ -420,8 +424,8 @@
       }
       el.innerHTML = state.players.map(p => {
         const isOut = p.letters.length > 0 && p.letters.every(Boolean);
-        const letters = word.split('').map((ch, i) =>
-          `<span class="ph-letter${p.letters[i] ? ' active' : ''}">${ch}</span>`
+        const letters = tokens.map((tok, i) =>
+          `<span class="ph-letter${p.letters[i] ? ' active' : ''}">${esc(tok)}</span>`
         ).join('');
         return `
           <div class="ph-display-row${isOut ? ' out' : ''}">
@@ -431,14 +435,14 @@
       }).join('');
     }
 
-    function renderControl(word) {
+    function renderControl(tokens) {
       const el = document.getElementById('ph-ctrl-list');
       if (!state.players.length) {
         el.innerHTML = '<div class="ph-empty" style="text-align:left">No players yet.</div>';
       } else {
         el.innerHTML = state.players.map(p => {
-          const letters = word.split('').map((ch, i) =>
-            `<button class="ph-letter${p.letters[i] ? ' active' : ''}" onclick="toggleLetter('${p.id}',${i},${!p.letters[i]})">${ch}</button>`
+          const letters = tokens.map((tok, i) =>
+            `<button class="ph-letter${p.letters[i] ? ' active' : ''}" onclick="toggleLetter('${p.id}',${i},${!p.letters[i]})">${esc(tok)}</button>`
           ).join('');
           return `
             <div class="ph-ctrl-player">

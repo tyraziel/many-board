@@ -215,7 +215,7 @@ All optional — only supplied fields are updated. Modern view renders banners w
 A 1v1 scoreboard for whatever game comes up. Only team names and score are
 always on; everything else is a toggle the operator can flip at any point
 during the game via a `*/config` endpoint — not a one-time choice at creation
-the way PIG/HORSE's `game_style` is.
+the way PIG/HORSE's `word` is.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -253,7 +253,7 @@ manually, same as football's clocks not auto-resetting at half transitions.
 ### PIG / HORSE — `/api/pighorse/games`
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/` | Create game (`game_style`, `player_names`) |
+| POST | `/` | Create game (`word`, `player_names`) |
 | GET | `/` | List games |
 | GET | `/{id}` | Get game |
 | DELETE | `/{id}` | Delete game |
@@ -265,11 +265,16 @@ manually, same as football's clocks not auto-resetting at half transitions.
 
 No home/away pairing — the roster is an arbitrary, mutable list of standalone
 players (add/remove any time, not just at creation), stored as a `players_json`
-blob (see Model Conventions' JSON-state note). `game_style` (`"pig"` | `"horse"`)
-is set once at creation and has **no update endpoint** — it's a one-time pick.
+blob (see Model Conventions' JSON-state note). Not literally limited to PIG or
+HORSE: `word` is any space-delimited string (`"P I G"` and `"H O R S E"` are
+just the two obvious defaults) — `tokens_for(word)` (`models/pighorse.py`)
+splits it on whitespace, and each token becomes one toggleable slot sized to
+however many tokens that produces, so a token doesn't even have to be a single
+letter (e.g. `"STRIKE1 STRIKE2 STRIKE3"` works as well as `"O U T"`). `word` is
+set once at creation and has **no update endpoint** — it's a one-time pick.
 Letters are independent toggles, not sequential: the `letter` endpoint can set
 any index on or off regardless of the others, so a mis-tap is a one-click fix.
-The frontend treats a player with every letter active as "out" (dimmed,
+The frontend treats a player with every letter/token active as "out" (dimmed,
 strikethrough name) — that's view-only styling, not server-side game-over logic.
 
 ### Status field (all sports)
@@ -363,11 +368,11 @@ creation.
 **PIG / HORSE (`pighorse.html`)**
 | Tab | Purpose |
 |-----|---------|
-| Display | One row per player: name + outlined/filled letter badges for the game's word (PIG or HORSE) |
+| Display | One row per player: name + outlined/filled badges for the game's word's tokens (not just P/I/G or H/O/R/S/E — any space-delimited word works, and a badge widens to fit a multi-character token) |
 | Control | Same per-player letter toggles (click any letter on/off) plus add-player / remove-player, game status |
 
 No clock, no score — the whole game is tracked through each player's letters.
-`game_style` is shown in the header but isn't editable from either view (no
+The joined word is shown in the header but isn't editable from either view (no
 endpoint supports changing it after creation).
 
 ---

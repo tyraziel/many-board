@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 def _new_game(client: TestClient, **kwargs: object) -> str:
     payload: dict[str, object] = {
-        "game_style": "pig",
+        "word": "P I G",
         "player_names": ["Sam", "Lee"],
         **kwargs,
     }
@@ -17,11 +17,11 @@ def _new_game(client: TestClient, **kwargs: object) -> str:
 def test_create_pighorse_game(client: TestClient) -> None:
     resp = client.post(
         "/api/pighorse/games",
-        json={"game_style": "pig", "player_names": ["Sam", "Lee"]},
+        json={"word": "P I G", "player_names": ["Sam", "Lee"]},
     )
     assert resp.status_code == 201
     data = resp.json()
-    assert data["game_style"] == "pig"
+    assert data["word"] == "P I G"
     assert data["status"] == "active"
     assert len(data["players"]) == 2
     names = [p["name"] for p in data["players"]]
@@ -34,22 +34,48 @@ def test_create_pighorse_game(client: TestClient) -> None:
 def test_create_horse_game_has_five_letters(client: TestClient) -> None:
     resp = client.post(
         "/api/pighorse/games",
-        json={"game_style": "horse", "player_names": ["Al"]},
+        json={"word": "H O R S E", "player_names": ["Al"]},
     )
     data = resp.json()
-    assert data["game_style"] == "horse"
+    assert data["word"] == "H O R S E"
     assert data["players"][0]["letters"] == [False] * 5
 
 
+def test_create_game_with_custom_word(client: TestClient) -> None:
+    """Not limited to PIG/HORSE — any space-delimited word works."""
+    resp = client.post(
+        "/api/pighorse/games",
+        json={"word": "O U T", "player_names": ["Al"]},
+    )
+    data = resp.json()
+    assert data["word"] == "O U T"
+    assert data["players"][0]["letters"] == [False, False, False]
+
+
+def test_create_game_with_multi_character_tokens(client: TestClient) -> None:
+    """Tokens don't have to be single letters."""
+    resp = client.post(
+        "/api/pighorse/games",
+        json={"word": "STRIKE1 STRIKE2 STRIKE3", "player_names": ["Al"]},
+    )
+    data = resp.json()
+    assert data["players"][0]["letters"] == [False, False, False]
+
+
+def test_create_game_rejects_empty_word(client: TestClient) -> None:
+    resp = client.post("/api/pighorse/games", json={"word": "   "})
+    assert resp.status_code == 422
+
+
 def test_create_game_with_no_players(client: TestClient) -> None:
-    resp = client.post("/api/pighorse/games", json={"game_style": "pig"})
+    resp = client.post("/api/pighorse/games", json={"word": "P I G"})
     assert resp.status_code == 201
     assert resp.json()["players"] == []
 
 
 def test_create_game_blank_name_gets_default(client: TestClient) -> None:
     resp = client.post(
-        "/api/pighorse/games", json={"game_style": "pig", "player_names": [""]}
+        "/api/pighorse/games", json={"word": "P I G", "player_names": [""]}
     )
     assert resp.json()["players"][0]["name"] == "Player 1"
 
@@ -110,6 +136,14 @@ def test_add_player_anytime_mid_game(client: TestClient) -> None:
         f"/api/pighorse/games/{game_id}/players/add", json={"name": "Taylor"}
     )
     assert len(resp.json()["players"]) == 3
+
+
+def test_add_player_matches_existing_word_length(client: TestClient) -> None:
+    game_id = _new_game(client, word="H O R S E", player_names=[])
+    resp = client.patch(
+        f"/api/pighorse/games/{game_id}/players/add", json={"name": "Jordan"}
+    )
+    assert resp.json()["players"][0]["letters"] == [False] * 5
 
 
 def test_remove_player(client: TestClient) -> None:
