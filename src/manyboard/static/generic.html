@@ -361,6 +361,12 @@
     }
     .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 
+    .btn-clock-toggle {
+      padding: 16px 40px;
+      font-size: 20px;
+      border-radius: 8px;
+    }
+
     .btn-toggle.on {
       background: var(--accent);
       border-color: var(--accent);
@@ -494,7 +500,9 @@
       </div>
       <div class="ctrl-clock-display" id="c-clock-display"></div>
       <div class="ctrl-row">
-        <button class="btn-primary" id="clock-toggle-btn" onclick="toggleClock()">Start</button>
+        <button class="btn-primary btn-clock-toggle" id="clock-toggle-btn" onclick="toggleClock()">Start</button>
+      </div>
+      <div class="ctrl-row">
         <button class="btn" onclick="resetClock()">Reset</button>
         <input id="clock-set-input" class="ctrl-input" type="text" placeholder="M:SS">
         <button class="btn" onclick="setClockCustom()">Set</button>
@@ -517,7 +525,9 @@
       </div>
       <div class="ctrl-clock-display" id="c-shot-clock-display"></div>
       <div class="ctrl-row">
-        <button class="btn-primary" id="shot-clock-toggle-btn" onclick="toggleShotClock()">Start</button>
+        <button class="btn-primary btn-clock-toggle" id="shot-clock-toggle-btn" onclick="toggleShotClock()">Start</button>
+      </div>
+      <div class="ctrl-row">
         <button class="btn" onclick="resetShotClock()">Reset</button>
         <input id="shot-clock-set-input" class="ctrl-input" type="number" min="0" placeholder="sec">
         <button class="btn" onclick="setShotClockCustom()">Set</button>

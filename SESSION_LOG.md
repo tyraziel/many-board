@@ -38,11 +38,18 @@ until it's frozen.
 | 23 | Shot clock can also be an arbitrary number of seconds. Not just the quick set.… | 23:59:12 | 7m 31s | 0s |
 | 24 | [Image: original 1280x2200, displayed at 1164x2000. Multiply coordinates by 1.1… | 00:06:44 | 2m 4s | 2s |
 | 25 | I guess PIG / HORSE could be generalized with any string of letters, space deli… | 00:08:49 | 27s | 59m 19s ⏳ |
-| 26 | Keep it PIG/HORSE | 01:08:35 | 5m 1s | — |
+| 26 | Keep it PIG/HORSE | 01:08:35 | 5m 27s | 2s |
+| 27 | Oh I merged the PR to upstream | 01:14:04 | 58s | 47m 34s ⏳ |
+| 28 | I updated main in my form | 02:02:35 | 1m 20s | 2h 40m ⏳ |
+| 29 | Can you generate the PR info for me to copy paste? | 04:44:29 | 13s | 3m 0s |
+| 30 | Merged, rebase please - also why aren't you taking screenshots of evidence for… | 04:47:42 | 38s | 15s |
+| 31 | Yes, grab fresh screenshots and send them here | 04:48:34 | 58s | 8h 57m ⏳ |
+| 32 | What does the display look like when it's just clock and score? | 13:46:35 | 36s | 60h 25m ⏳ |
+| 33 | The start stop clock on the control needs to be bigger and reset / set need to… | 02:12:47 | 1m 18s | — |
 
-**Total turns:** 26
-**Total agent time:** 1h 2m
-**Total human think time:** 19m 48s
-**Average think time:** 1m 39s
-**Think-time outliers excluded (>15m):** 9
-**Tokens (input / output / cache write / cache read):** 1,263 / 599,036 / 3,193,889 / 199,902,466
+**Total turns:** 33
+**Total agent time:** 1h 8m
+**Total human think time:** 23m 5s
+**Average think time:** 1m 32s
+**Think-time outliers excluded (>15m):** 13
+**Tokens (input / output / cache write / cache read):** 1,435 / 647,863 / 6,951,636 / 248,198,528
