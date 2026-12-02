@@ -279,7 +279,11 @@ the shot clock.
 mode reuses the same visual language as the timeout dots (outlined = not
 current, filled/accent = current period) with the ordinal label (e.g. "3rd
 Quarter") kept as a small caption underneath, so you don't lose that context
-in the more compact mode.
+in the more compact mode. The two modes live in separate elements with
+different placement on Display: text sits above the teams (`#d-period-row`,
+small, as it always has); dots render much larger and sit just below the
+clock row instead (`#d-period-dots-row`) — they're visually different enough
+roles that sharing one element/position wasn't a good fit.
 
 ### PIG / HORSE — `/api/pighorse/games`
 | Method | Path | Description |

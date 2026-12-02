@@ -56,11 +56,12 @@ until it's frozen.
 | 41 | Merged, rebase please | 04:13:47 | 15s | 1m 5s |
 | 42 | try again | 04:15:08 | 27s | 3m 12s |
 | 43 | When I start a generic game, I should see all the options - clock enable/disabl… | 04:18:47 | 6m 50s | 10s |
-| 44 | yes | 04:25:46 | 3m 32s | — |
+| 44 | yes | 04:25:46 | 3m 32s | 2m 15s |
+| 45 | if we go with dots for periods make them a lot larger and just below the time c… | 04:30:23 | 1m 40s | — |
 
-**Total turns:** 44
-**Total agent time:** 1h 30m
-**Total human think time:** 36m 58s
-**Average think time:** 1m 36s
+**Total turns:** 45
+**Total agent time:** 1h 32m
+**Total human think time:** 37m 41s
+**Average think time:** 1m 34s
 **Think-time outliers excluded (>15m):** 15
-**Tokens (input / output / cache write / cache read):** 2,217 / 823,915 / 7,299,146 / 529,771,776
+**Tokens (input / output / cache write / cache read):** 2,295 / 837,965 / 7,323,855 / 561,718,069
