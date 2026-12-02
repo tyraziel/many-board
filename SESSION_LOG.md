@@ -47,11 +47,12 @@ until it's frozen.
 | 32 | What does the display look like when it's just clock and score? | 13:46:35 | 36s | 60h 25m ⏳ |
 | 33 | The start stop clock on the control needs to be bigger and reset / set need to… | 02:12:47 | 1m 40s | 7m 21s |
 | 34 | Add the build number under many board in the header, right now it should be the… | 02:21:48 | 2m 32s | 2m 30s |
-| 35 | Put the start stop button above the time left but below the count up/down option | 02:25:09 | 51s | — |
+| 35 | Put the start stop button above the time left but below the count up/down option | 02:25:09 | 51s | 1m 47s |
+| 36 | When the clock expires in generic game can you highlight it in the proper highl… | 02:26:56 | 3m 15s | — |
 
-**Total turns:** 35
-**Total agent time:** 1h 13m
-**Total human think time:** 30m 27s
-**Average think time:** 1m 47s
+**Total turns:** 36
+**Total agent time:** 1h 17m
+**Total human think time:** 31m 7s
+**Average think time:** 1m 44s
 **Think-time outliers excluded (>15m):** 13
-**Tokens (input / output / cache write / cache read):** 1,605 / 678,379 / 7,004,945 / 302,985,635
+**Tokens (input / output / cache write / cache read):** 1,701 / 712,206 / 7,060,610 / 335,189,316

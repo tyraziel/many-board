@@ -136,6 +136,15 @@ a quick visual check that a Pi or other deployment is actually running the
 commit you think it is. It does not update live; restart the server after a
 `git pull` to pick up the new SHA.
 
+### Expired-clock highlight is themed, not hardcoded
+Generic Game's clocks turn `var(--accent)` when a count-down clock hits zero
+(`.expired` class, toggled alongside the existing `.running` → `var(--highlight)`
+pattern) — the same color already used for the "Signal Lost" connection badge,
+so "something needs attention" stays one consistent, per-theme color instead
+of a hardcoded universal red that wouldn't fit every theme (e.g. Stadium's
+cyan accent). Count-up clocks never get this class; they have no ceiling to
+expire against; they just run until stopped.
+
 ---
 
 ## Model Conventions
