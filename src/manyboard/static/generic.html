@@ -164,17 +164,18 @@
       text-transform: uppercase;
       letter-spacing: 2px;
     }
-    .d-period-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 4px; }
+    .d-period-dots-row { text-align: center; margin-top: 8px; }
+    .d-period-dots { display: flex; gap: 14px; justify-content: center; margin-bottom: 8px; }
     .d-period-dot {
-      width: 12px;
-      height: 12px;
+      width: clamp(22px, 5vh, 36px);
+      height: clamp(22px, 5vh, 36px);
       border-radius: 50%;
-      border: 2px solid var(--border-dark);
+      border: 3px solid var(--border-dark);
       background: transparent;
     }
     .d-period-dot.current { background: var(--accent); border-color: var(--accent); }
     .d-period-caption {
-      font-size: 11px;
+      font-size: clamp(12px, 1.8vh, 16px);
       color: var(--text-dimmer);
       text-transform: uppercase;
       letter-spacing: 1px;
@@ -458,6 +459,7 @@
         <div class="d-clock-label">shot clock</div>
       </div>
     </div>
+    <div class="d-period-dots-row" id="d-period-dots-row" style="display:none"></div>
   </div>
 
   <!-- ── SCORE-ONLY VIEW ──────────────────────────────── -->
@@ -873,20 +875,27 @@
       document.getElementById('d-away-extras').innerHTML = teamExtrasHtml('away');
       document.getElementById('d-home-extras').innerHTML = teamExtrasHtml('home');
 
+      // Text mode sits above the teams (as it always has); dots mode is big
+      // and sits just below the clock row instead — the two modes use
+      // separate elements so switching between them doesn't fight the
+      // surrounding layout.
       const periodRow = document.getElementById('d-period-row');
-      if (state.periods_enabled) {
-        periodRow.style.display = '';
-        if (state.periods_display === 'dots') {
-          let dots = '';
-          for (let i = 1; i <= state.num_periods; i++) {
-            dots += `<span class="d-period-dot${i === state.current_period ? ' current' : ''}"></span>`;
-          }
-          periodRow.innerHTML = `<div class="d-period-dots">${dots}</div><div class="d-period-caption">${periodLabel()}</div>`;
-        } else {
-          periodRow.innerHTML = `<div class="d-period-text">${periodLabel()}</div>`;
+      const periodDotsRow = document.getElementById('d-period-dots-row');
+      if (state.periods_enabled && state.periods_display === 'dots') {
+        periodRow.style.display = 'none';
+        periodDotsRow.style.display = '';
+        let dots = '';
+        for (let i = 1; i <= state.num_periods; i++) {
+          dots += `<span class="d-period-dot${i === state.current_period ? ' current' : ''}"></span>`;
         }
+        periodDotsRow.innerHTML = `<div class="d-period-dots">${dots}</div><div class="d-period-caption">${periodLabel()}</div>`;
+      } else if (state.periods_enabled) {
+        periodRow.style.display = '';
+        periodDotsRow.style.display = 'none';
+        periodRow.innerHTML = `<div class="d-period-text">${periodLabel()}</div>`;
       } else {
         periodRow.style.display = 'none';
+        periodDotsRow.style.display = 'none';
       }
 
       const arrowEl = document.getElementById('d-poss-arrow');
