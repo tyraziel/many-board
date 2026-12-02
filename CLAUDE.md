@@ -251,7 +251,7 @@ the way PIG/HORSE's `word` is.
 | PATCH | `/{id}/shot-clock/config` | Same shape as the main clock, plus `show_on_display` |
 | PATCH | `/{id}/shot-clock` | Set to any value — not limited to the quick-set presets |
 | PATCH | `/{id}/shot-clock/start` \| `/stop` \| `/reset` \| `/default` | Same as the main clock |
-| PATCH | `/{id}/periods/config` | Toggle periods on/off, set `num_periods` (1-6) |
+| PATCH | `/{id}/periods/config` | Toggle periods on/off, set `num_periods` (1-6), set `display` (`"text"`/`"dots"`) |
 | PATCH | `/{id}/period` | Jump directly to any period (operator picks, no auto-advance) |
 | PATCH | `/{id}/timeouts/config` | Toggle timeouts on/off, set `per_team` (1-4) — resets both teams' counts |
 | PATCH | `/{id}/timeout` | Use one (`team`), floors at 0 |
@@ -273,6 +273,13 @@ means it's tracked and usable at all (Control + its own fullscreen tab);
 show_on_display controls whether it also appears embedded in the main
 Display view. No equivalent exists for the main clock — only asked for on
 the shot clock.
+
+`periods_display` (`"text"` default, or `"dots"`) mirrors baseball's
+`bso_style` convention — a display-style choice, not a feature toggle. Dots
+mode reuses the same visual language as the timeout dots (outlined = not
+current, filled/accent = current period) with the ordinal label (e.g. "3rd
+Quarter") kept as a small caption underneath, so you don't lose that context
+in the more compact mode.
 
 ### PIG / HORSE — `/api/pighorse/games`
 | Method | Path | Description |
