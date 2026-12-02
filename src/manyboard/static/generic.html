@@ -225,6 +225,7 @@
       line-height: 1;
     }
     .d-clock-value.running { color: var(--highlight); }
+    .d-clock-value.expired { color: var(--accent); }
     .d-clock-label {
       font-size: 11px;
       color: var(--text-dimmer);
@@ -250,6 +251,7 @@
       line-height: 1;
     }
     .clock-big.running { color: var(--highlight); }
+    .clock-big.expired { color: var(--accent); }
     .clock-label {
       font-size: 16px;
       color: var(--text-dimmer);
@@ -317,6 +319,8 @@
       line-height: 1;
       margin-bottom: 10px;
     }
+    .ctrl-clock-display.running { color: var(--highlight); }
+    .ctrl-clock-display.expired { color: var(--accent); }
 
     .ctrl-input {
       background: var(--input-bg);
@@ -808,22 +812,28 @@
     function renderClockElements() {
       const cVal = fmtClock(state.clock, state.clock_direction);
       const cRun = state.clock_running;
+      // Only a count-down clock can be "expired" — count-up has no ceiling
+      // to hit, it just runs until stopped.
+      const cExpired = state.clock_direction === 'down' && state.clock === 0;
       const scVal = fmtClock(state.shot_clock, state.shot_clock_direction);
       const scRun = state.shot_clock_running;
+      const scExpired = state.shot_clock_direction === 'down' && state.shot_clock === 0;
 
-      [['d-clock', cVal, cRun], ['c-clock', cVal, cRun], ['c-clock-display', cVal, cRun]]
-        .forEach(([id, text, run]) => {
+      [['d-clock', cVal, cRun, cExpired], ['c-clock', cVal, cRun, cExpired], ['c-clock-display', cVal, cRun, cExpired]]
+        .forEach(([id, text, run, expired]) => {
           const el = document.getElementById(id);
           if (!el) return;
           el.textContent = text;
           el.classList.toggle('running', run);
+          el.classList.toggle('expired', expired);
         });
-      [['d-shot-clock', scVal, scRun], ['c-shot-clock', scVal, scRun], ['c-shot-clock-display', scVal, scRun]]
-        .forEach(([id, text, run]) => {
+      [['d-shot-clock', scVal, scRun, scExpired], ['c-shot-clock', scVal, scRun, scExpired], ['c-shot-clock-display', scVal, scRun, scExpired]]
+        .forEach(([id, text, run, expired]) => {
           const el = document.getElementById(id);
           if (!el) return;
           el.textContent = text;
           el.classList.toggle('running', run);
+          el.classList.toggle('expired', expired);
         });
 
       document.getElementById('d-clock-wrap').style.display = state.clock_enabled ? '' : 'none';
