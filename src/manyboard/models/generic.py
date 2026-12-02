@@ -42,8 +42,12 @@ class GenericGame(SQLModel, table=True):
     clock_running: bool = Field(default=False)
     clock_started_at: datetime | None = Field(default=None)
 
-    # Shot clock — same shape as the main clock, just a second instance
+    # Shot clock — same shape as the main clock, just a second instance.
+    # show_on_display is separate from enabled: enabled means it's tracked
+    # and usable at all (Control + its own fullscreen tab); show_on_display
+    # controls whether it also appears embedded in the main Display view.
     shot_clock_enabled: bool = Field(default=False)
+    shot_clock_show_on_display: bool = Field(default=True)
     shot_clock_direction: ClockDirection = Field(default=ClockDirection.DOWN)
     shot_clock_default: int = Field(default=30, ge=0)
     shot_clock: int = Field(default=30, ge=0)
@@ -104,6 +108,7 @@ class GenericGameRead(SQLModel):
     clock_running: bool
 
     shot_clock_enabled: bool
+    shot_clock_show_on_display: bool
     shot_clock_direction: ClockDirection
     shot_clock_default: int
     shot_clock: int  # current computed value

@@ -184,6 +184,26 @@ def test_shot_clock_config(client: TestClient) -> None:
     data = resp.json()
     assert data["shot_clock_enabled"] is True
     assert data["shot_clock_direction"] == "down"
+    assert data["shot_clock_show_on_display"] is True
+
+
+def test_shot_clock_show_on_display_defaults_true(client: TestClient) -> None:
+    game_id = _new_game(client)
+    resp = client.get(f"/api/generic/games/{game_id}")
+    assert resp.json()["shot_clock_show_on_display"] is True
+
+
+def test_shot_clock_show_on_display_toggle(client: TestClient) -> None:
+    game_id = _new_game(client)
+    resp = client.patch(
+        f"/api/generic/games/{game_id}/shot-clock/config",
+        json={"show_on_display": False},
+    )
+    data = resp.json()
+    assert data["shot_clock_show_on_display"] is False
+    # Unrelated fields are untouched by a partial update
+    assert data["shot_clock_enabled"] is False
+    assert data["shot_clock_direction"] == "down"
 
 
 def test_shot_clock_arbitrary_seconds(client: TestClient) -> None:

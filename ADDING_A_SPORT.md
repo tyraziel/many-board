@@ -540,6 +540,17 @@ If the sport has per-game summary stats worth showing at a glance (e.g. R/H/E
 for baseball), render them inline in the card's score table. The values come
 from the list API response directly (no extra fetch).
 
+If the sport has optional features toggled anytime via `*/config` endpoints
+(see that pattern above), the New Game modal can offer a head start on the
+common ones without touching the `*Create` schema at all: `POST` the game as
+usual, then fire the relevant `PATCH .../config` calls against the new game's
+id before closing the modal (Generic Game's clock/shot-clock/periods/timeouts
+do this — see `configureGenericGame()` in `index.html`). This is still not a
+one-time choice; it's just pre-filling what Control would otherwise need a
+few clicks to reach, so match Control's own wording for these fields (e.g.
+"Enabled"/"Disabled", not "On"/"Off") to avoid presenting two vocabularies
+for the same toggle.
+
 Add `<link rel="icon" href="/favicon.svg" type="image/svg+xml">` to `<head>`
 if not already present.
 

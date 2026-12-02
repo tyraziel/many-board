@@ -387,9 +387,65 @@
         </div>
       </div>
 
-      <!-- Generic Game has no extra fields at creation — everything (clock,
-           shot clock, periods, timeouts, counter, possession, flag) is
-           toggled on/off later from its Control view. -->
+      <!-- Generic Game-specific fields — counter/possession/flag are still
+           Control-only, but clock/shot clock/periods/timeouts are common
+           enough to want set up right away. -->
+      <div id="fields-generic" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Clock</label>
+            <select id="gg-clock-enabled">
+              <option value="false">Disabled</option>
+              <option value="true">Enabled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Shot Clock</label>
+            <select id="gg-shot-clock-enabled">
+              <option value="false">Disabled</option>
+              <option value="true">Enabled</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Periods</label>
+            <select id="gg-periods-enabled">
+              <option value="false">Disabled</option>
+              <option value="true">Enabled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Number of Periods</label>
+            <select id="gg-num-periods">
+              <option value="1">1</option>
+              <option value="2">2 (Halves)</option>
+              <option value="3">3</option>
+              <option value="4" selected>4 (Quarters)</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Timeouts</label>
+            <select id="gg-timeouts-enabled">
+              <option value="false">Disabled</option>
+              <option value="true">Enabled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Timeouts per Team</label>
+            <select id="gg-timeouts-per-team">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+      </div>
 
       <!-- PIG/HORSE-specific fields -->
       <div id="fields-pighorse" style="display:none">
@@ -679,6 +735,7 @@
       document.getElementById('fields-team-names').style.display = sport === 'pighorse' ? 'none' : '';
       document.getElementById('fields-football').style.display = sport === 'football' ? '' : 'none';
       document.getElementById('fields-baseball').style.display = sport === 'baseball' ? '' : 'none';
+      document.getElementById('fields-generic').style.display = sport === 'generic' ? '' : 'none';
       document.getElementById('fields-pighorse').style.display = sport === 'pighorse' ? '' : 'none';
       const phList = document.getElementById('ph-players-list');
       if (sport === 'pighorse' && phList.children.length === 0) {
@@ -705,6 +762,30 @@
 
     function closeModal() {
       document.getElementById('modal').classList.remove('open');
+    }
+
+    async function patchGeneric(gameId, endpoint, body) {
+      await fetch(`/api/generic/games/${gameId}/${endpoint}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    }
+
+    async function configureGenericGame(gameId) {
+      const clockEnabled      = document.getElementById('gg-clock-enabled').value === 'true';
+      const shotClockEnabled  = document.getElementById('gg-shot-clock-enabled').value === 'true';
+      const periodsEnabled    = document.getElementById('gg-periods-enabled').value === 'true';
+      const numPeriods        = parseInt(document.getElementById('gg-num-periods').value) || 4;
+      const timeoutsEnabled   = document.getElementById('gg-timeouts-enabled').value === 'true';
+      const timeoutsPerTeam   = parseInt(document.getElementById('gg-timeouts-per-team').value) || 2;
+
+      await Promise.all([
+        patchGeneric(gameId, 'clock/config', { enabled: clockEnabled }),
+        patchGeneric(gameId, 'shot-clock/config', { enabled: shotClockEnabled }),
+        patchGeneric(gameId, 'periods/config', { enabled: periodsEnabled, num_periods: numPeriods }),
+        patchGeneric(gameId, 'timeouts/config', { enabled: timeoutsEnabled, per_team: timeoutsPerTeam }),
+      ]);
     }
 
     async function createGame() {
@@ -744,6 +825,10 @@
       });
 
       if (resp.ok) {
+        if (sport === 'generic') {
+          const created = await resp.json();
+          await configureGenericGame(created.id);
+        }
         closeModal();
         document.getElementById('home-team').value = '';
         document.getElementById('away-team').value = '';

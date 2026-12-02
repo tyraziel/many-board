@@ -38,6 +38,12 @@ class ClockConfig(BaseModel):
     direction: ClockDirection | None = None
 
 
+class ShotClockConfig(BaseModel):
+    enabled: bool | None = None
+    direction: ClockDirection | None = None
+    show_on_display: bool | None = None
+
+
 class ClockSet(BaseModel):
     seconds: Annotated[int, Field(ge=0)]
 
@@ -324,13 +330,15 @@ def set_clock_default(
 
 @router.patch("/{game_id}/shot-clock/config")
 def configure_shot_clock(
-    game_id: str, update: ClockConfig, session: SessionDep
+    game_id: str, update: ShotClockConfig, session: SessionDep
 ) -> GenericGameRead:
     game = _get_game(game_id, session)
     if update.enabled is not None:
         game.shot_clock_enabled = update.enabled
     if update.direction is not None:
         game.shot_clock_direction = update.direction
+    if update.show_on_display is not None:
+        game.shot_clock_show_on_display = update.show_on_display
     return _to_read(_save(game, session))
 
 
