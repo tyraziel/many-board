@@ -91,7 +91,9 @@
       gap: 12px;
       flex-shrink: 0;
     }
+    .brand-wrap { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
     .brand { font-size: 18px; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .build-sha { font-size: 9px; color: var(--text-dimmer); font-family: monospace; letter-spacing: 0.5px; }
     .header-score { font-size: 13px; color: var(--text-dim); font-family: monospace; }
     .conn-status {
       margin-left: auto;
@@ -604,7 +606,10 @@
 <body>
 
   <header>
-    <a href="/" class="brand">MANY BOARD</a>
+    <div class="brand-wrap">
+      <a href="/" class="brand">MANY BOARD</a>
+      <span class="build-sha" id="build-sha"></span>
+    </div>
     <span class="header-score" id="header-score"></span>
     <nav class="view-tabs">
       <button class="tab-btn" id="tab-scoreboard" onclick="switchView('scoreboard')">Scoreboard</button>
@@ -976,6 +981,11 @@
       if (sel) sel.value = t;
     }
     (function() { applyTheme(localStorage.getItem('mbTheme') || 'default'); })();
+
+    fetch('/api/version').then(r => r.json()).then(d => {
+      const el = document.getElementById('build-sha');
+      if (el) el.textContent = d.sha;
+    }).catch(() => {});
 
     if (!gameId) { window.location.href = '/'; }
 

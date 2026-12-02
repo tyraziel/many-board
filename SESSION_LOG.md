@@ -45,11 +45,12 @@ until it's frozen.
 | 30 | Merged, rebase please - also why aren't you taking screenshots of evidence for… | 04:47:42 | 38s | 15s |
 | 31 | Yes, grab fresh screenshots and send them here | 04:48:34 | 58s | 8h 57m ⏳ |
 | 32 | What does the display look like when it's just clock and score? | 13:46:35 | 36s | 60h 25m ⏳ |
-| 33 | The start stop clock on the control needs to be bigger and reset / set need to… | 02:12:47 | 1m 18s | — |
+| 33 | The start stop clock on the control needs to be bigger and reset / set need to… | 02:12:47 | 1m 40s | 7m 21s |
+| 34 | Add the build number under many board in the header, right now it should be the… | 02:21:48 | 2m 32s | — |
 
-**Total turns:** 33
-**Total agent time:** 1h 8m
-**Total human think time:** 23m 5s
-**Average think time:** 1m 32s
+**Total turns:** 34
+**Total agent time:** 1h 11m
+**Total human think time:** 30m 26s
+**Average think time:** 1m 54s
 **Think-time outliers excluded (>15m):** 13
-**Tokens (input / output / cache write / cache read):** 1,435 / 647,863 / 6,951,636 / 248,198,528
+**Tokens (input / output / cache write / cache read):** 1,545 / 671,452 / 6,987,926 / 283,351,964

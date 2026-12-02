@@ -127,6 +127,15 @@ Baseball: recording a 3rd out calls `_end_half_inning()` which finalizes the
 current half (null → 0), resets BSO + bases, and advances to the next half or
 next inning.
 
+### Build SHA in the header
+`GET /api/version` returns `{"sha": "<8-char commit SHA>"}`, computed once at
+startup via `git rev-parse --short=8 HEAD` (falls back to `"unknown"` if that
+fails, e.g. not a git checkout). Every page fetches it once on load and shows
+it under the "MANY BOARD" brand in the header (`.build-sha` / `#build-sha`) —
+a quick visual check that a Pi or other deployment is actually running the
+commit you think it is. It does not update live; restart the server after a
+`git pull` to pick up the new SHA.
+
 ---
 
 ## Model Conventions
