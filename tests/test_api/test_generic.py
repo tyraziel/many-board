@@ -261,6 +261,25 @@ def test_periods_config(client: TestClient) -> None:
     data = resp.json()
     assert data["periods_enabled"] is True
     assert data["num_periods"] == 2
+    assert data["periods_display"] == "text"
+
+
+def test_periods_display_defaults_text(client: TestClient) -> None:
+    game_id = _new_game(client)
+    resp = client.get(f"/api/generic/games/{game_id}")
+    assert resp.json()["periods_display"] == "text"
+
+
+def test_periods_display_set_dots(client: TestClient) -> None:
+    game_id = _new_game(client)
+    resp = client.patch(
+        f"/api/generic/games/{game_id}/periods/config", json={"display": "dots"}
+    )
+    data = resp.json()
+    assert data["periods_display"] == "dots"
+    # Unrelated fields are untouched by a partial update
+    assert data["periods_enabled"] is False
+    assert data["num_periods"] == 4
 
 
 def test_periods_config_rejects_out_of_range(client: TestClient) -> None:

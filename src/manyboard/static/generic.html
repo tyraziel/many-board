@@ -157,11 +157,27 @@
       overflow-y: auto;
     }
 
-    .d-period-row {
+    .d-period-row { text-align: center; }
+    .d-period-text {
       font-size: clamp(14px, 2.2vh, 20px);
       color: var(--text-dim);
       text-transform: uppercase;
       letter-spacing: 2px;
+    }
+    .d-period-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 4px; }
+    .d-period-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--border-dark);
+      background: transparent;
+    }
+    .d-period-dot.current { background: var(--accent); border-color: var(--accent); }
+    .d-period-caption {
+      font-size: 11px;
+      color: var(--text-dimmer);
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
 
     .d-teams-row {
@@ -563,6 +579,11 @@
         <button class="btn ctrl-enable-toggle" id="periods-enable-btn" onclick="toggleConfig('periods','periods_enabled')"></button>
       </div>
       <div class="ctrl-row">
+        <span class="ctrl-sub-label">Display</span>
+        <button class="btn btn-toggle" id="periods-display-text" onclick="setPeriodsDisplay('text')">Text</button>
+        <button class="btn btn-toggle" id="periods-display-dots" onclick="setPeriodsDisplay('dots')">Dots</button>
+      </div>
+      <div class="ctrl-row">
         <span class="ctrl-sub-label">Number of periods</span>
         <select id="num-periods-select" class="ctrl-input" onchange="setNumPeriods(this.value)">
           <option value="1">1</option>
@@ -855,7 +876,15 @@
       const periodRow = document.getElementById('d-period-row');
       if (state.periods_enabled) {
         periodRow.style.display = '';
-        periodRow.textContent = periodLabel();
+        if (state.periods_display === 'dots') {
+          let dots = '';
+          for (let i = 1; i <= state.num_periods; i++) {
+            dots += `<span class="d-period-dot${i === state.current_period ? ' current' : ''}"></span>`;
+          }
+          periodRow.innerHTML = `<div class="d-period-dots">${dots}</div><div class="d-period-caption">${periodLabel()}</div>`;
+        } else {
+          periodRow.innerHTML = `<div class="d-period-text">${periodLabel()}</div>`;
+        }
       } else {
         periodRow.style.display = 'none';
       }
@@ -912,6 +941,9 @@
 
       setIfNotFocused('clock-default-input', fmtClock(state.clock_default, state.clock_direction));
       setIfNotFocused('shot-clock-default-input', state.shot_clock_default);
+
+      document.getElementById('periods-display-text').classList.toggle('on', state.periods_display === 'text');
+      document.getElementById('periods-display-dots').classList.toggle('on', state.periods_display === 'dots');
 
       const numPeriodsSel = document.getElementById('num-periods-select');
       if (document.activeElement !== numPeriodsSel) numPeriodsSel.value = state.num_periods;
@@ -1025,6 +1057,7 @@
 
     // Periods
     async function setNumPeriods(n) { await api('periods/config', { num_periods: parseInt(n) }); }
+    async function setPeriodsDisplay(display) { await api('periods/config', { display }); }
     async function setPeriod(p) { await api('period', { period: p }); }
 
     // Timeouts

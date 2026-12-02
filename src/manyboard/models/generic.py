@@ -25,6 +25,11 @@ class ClockDirection(StrEnum):
     UP = "up"
 
 
+class PeriodsDisplay(StrEnum):
+    TEXT = "text"
+    DOTS = "dots"
+
+
 class GenericGame(SQLModel, table=True):
     __tablename__ = "generic_games"
 
@@ -56,6 +61,7 @@ class GenericGame(SQLModel, table=True):
 
     # Periods — operator jumps to whichever period directly, no auto-advance
     periods_enabled: bool = Field(default=False)
+    periods_display: PeriodsDisplay = Field(default=PeriodsDisplay.TEXT)
     num_periods: int = Field(default=4, ge=1, le=6)
     current_period: int = Field(default=1, ge=1)
 
@@ -115,6 +121,7 @@ class GenericGameRead(SQLModel):
     shot_clock_running: bool
 
     periods_enabled: bool
+    periods_display: PeriodsDisplay
     num_periods: int
     current_period: int
 

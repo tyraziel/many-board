@@ -1,6 +1,11 @@
 """Unit tests for Generic Game models."""
 
-from manyboard.models.generic import ClockDirection, GenericGame, GenericGameCreate
+from manyboard.models.generic import (
+    ClockDirection,
+    GenericGame,
+    GenericGameCreate,
+    PeriodsDisplay,
+)
 
 
 def test_generic_game_defaults() -> None:
@@ -12,6 +17,7 @@ def test_generic_game_defaults() -> None:
     assert game.shot_clock_enabled is False
     assert game.shot_clock_show_on_display is True
     assert game.periods_enabled is False
+    assert game.periods_display == PeriodsDisplay.TEXT
     assert game.num_periods == 4
     assert game.current_period == 1
     assert game.timeouts_enabled is False
@@ -34,6 +40,11 @@ def test_generic_game_create_schema() -> None:
 def test_clock_direction_enum_values() -> None:
     assert ClockDirection.DOWN == "down"
     assert ClockDirection.UP == "up"
+
+
+def test_periods_display_enum_values() -> None:
+    assert PeriodsDisplay.TEXT == "text"
+    assert PeriodsDisplay.DOTS == "dots"
 
 
 def test_generic_game_has_id() -> None:

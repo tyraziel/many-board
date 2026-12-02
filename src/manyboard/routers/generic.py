@@ -13,6 +13,7 @@ from manyboard.models.generic import (
     GenericGame,
     GenericGameCreate,
     GenericGameRead,
+    PeriodsDisplay,
 )
 
 router = APIRouter(prefix="/api/generic/games", tags=["generic"])
@@ -50,6 +51,7 @@ class ClockSet(BaseModel):
 
 class PeriodsConfig(BaseModel):
     enabled: bool | None = None
+    display: PeriodsDisplay | None = None
     num_periods: Annotated[int, Field(ge=1, le=6)] | None = None
 
 
@@ -411,6 +413,8 @@ def configure_periods(
     game = _get_game(game_id, session)
     if update.enabled is not None:
         game.periods_enabled = update.enabled
+    if update.display is not None:
+        game.periods_display = update.display
     if update.num_periods is not None:
         game.num_periods = update.num_periods
         game.current_period = min(game.current_period, game.num_periods)
