@@ -240,7 +240,6 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: var(--input-bg);
       gap: 24px;
     }
     .clock-big {
@@ -531,6 +530,10 @@
         <span class="ctrl-sub-label">Direction</span>
         <button class="btn btn-toggle" id="shot-clock-dir-down" onclick="setShotClockDirection('down')">Count Down</button>
         <button class="btn btn-toggle" id="shot-clock-dir-up" onclick="setShotClockDirection('up')">Count Up</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-sub-label">Show on Display</span>
+        <button class="btn btn-toggle" id="shot-clock-show-btn" onclick="toggleShotClockShowOnDisplay()"></button>
       </div>
       <div class="ctrl-row">
         <button class="btn-primary btn-clock-toggle" id="shot-clock-toggle-btn" onclick="toggleShotClock()">Start</button>
@@ -837,7 +840,8 @@
         });
 
       document.getElementById('d-clock-wrap').style.display = state.clock_enabled ? '' : 'none';
-      document.getElementById('d-shot-clock-wrap').style.display = state.shot_clock_enabled ? '' : 'none';
+      document.getElementById('d-shot-clock-wrap').style.display =
+        (state.shot_clock_enabled && state.shot_clock_show_on_display) ? '' : 'none';
     }
 
     function renderDisplay() {
@@ -898,6 +902,10 @@
       document.getElementById('clock-dir-up').classList.toggle('on', state.clock_direction === 'up');
       document.getElementById('shot-clock-dir-down').classList.toggle('on', state.shot_clock_direction === 'down');
       document.getElementById('shot-clock-dir-up').classList.toggle('on', state.shot_clock_direction === 'up');
+
+      const shotClockShowBtn = document.getElementById('shot-clock-show-btn');
+      shotClockShowBtn.textContent = state.shot_clock_show_on_display ? 'Shown' : 'Hidden';
+      shotClockShowBtn.classList.toggle('on', state.shot_clock_show_on_display);
 
       document.getElementById('clock-toggle-btn').textContent = state.clock_running ? 'Stop' : 'Start';
       document.getElementById('shot-clock-toggle-btn').textContent = state.shot_clock_running ? 'Stop' : 'Start';
@@ -997,6 +1005,9 @@
 
     // Shot clock
     async function setShotClockDirection(dir) { await api('shot-clock/config', { direction: dir }); }
+    async function toggleShotClockShowOnDisplay() {
+      await api('shot-clock/config', { show_on_display: !state.shot_clock_show_on_display });
+    }
     async function toggleShotClock() { await api(state.shot_clock_running ? 'shot-clock/stop' : 'shot-clock/start'); }
     async function resetShotClock() { await api('shot-clock/reset'); }
     async function setShotClockCustom() {

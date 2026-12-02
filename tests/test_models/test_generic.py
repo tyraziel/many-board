@@ -10,6 +10,7 @@ def test_generic_game_defaults() -> None:
     assert game.clock_enabled is False
     assert game.clock_direction == ClockDirection.DOWN
     assert game.shot_clock_enabled is False
+    assert game.shot_clock_show_on_display is True
     assert game.periods_enabled is False
     assert game.num_periods == 4
     assert game.current_period == 1

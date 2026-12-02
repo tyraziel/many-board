@@ -248,7 +248,7 @@ the way PIG/HORSE's `word` is.
 | PATCH | `/{id}/clock` | Set clock to any value (stops it) |
 | PATCH | `/{id}/clock/start` \| `/stop` \| `/reset` | Start/stop/reset the clock |
 | PATCH | `/{id}/clock/default` | Change the clock's reset value |
-| PATCH | `/{id}/shot-clock/config` | Same shape as the main clock, a second instance |
+| PATCH | `/{id}/shot-clock/config` | Same shape as the main clock, plus `show_on_display` |
 | PATCH | `/{id}/shot-clock` | Set to any value — not limited to the quick-set presets |
 | PATCH | `/{id}/shot-clock/start` \| `/stop` \| `/reset` \| `/default` | Same as the main clock |
 | PATCH | `/{id}/periods/config` | Toggle periods on/off, set `num_periods` (1-6) |
@@ -267,6 +267,12 @@ A down-counting clock can't be started at zero (floor protection, same as
 football); an up-counting one has no such floor — it just runs until stopped.
 Neither clock auto-resets when the period changes; the operator resets
 manually, same as football's clocks not auto-resetting at half transitions.
+
+`shot_clock_show_on_display` is separate from `shot_clock_enabled`: enabled
+means it's tracked and usable at all (Control + its own fullscreen tab);
+show_on_display controls whether it also appears embedded in the main
+Display view. No equivalent exists for the main clock — only asked for on
+the shot clock.
 
 ### PIG / HORSE — `/api/pighorse/games`
 | Method | Path | Description |
@@ -372,16 +378,19 @@ Baseball index cards link to both `?view=scoreboard` and `?view=modern` plus Ump
 **Generic Game (`generic.html`)**
 | Tab | Purpose |
 |-----|---------|
-| Display | Score, and whichever of period/clock/shot clock/timeouts/counter/possession/flag are currently enabled |
+| Display | Score, and whichever of period/clock/shot clock (if also shown on display)/timeouts/counter/possession/flag are currently enabled |
 | Score | Both team scores only, nothing else |
 | Clock | Fullscreen main clock — hidden from the tab bar when the clock is disabled |
-| Shot Clock | Fullscreen shot clock — hidden from the tab bar when the shot clock is disabled |
+| Shot Clock | Fullscreen shot clock — hidden from the tab bar when the shot clock is disabled (independent of whether it's also shown on the main Display) |
 | Control | Every toggle (each with its own enable button) plus the controls for whichever are on, team names, status |
 
 Intentionally has no Ref view — Control already covers everything an operator
-needs. Every feature besides score/teams defaults off on a new game and gets
-turned on from Control as the game calls for it — nothing is locked in at
-creation.
+needs. Every feature besides score/teams defaults off and can be flipped on
+any time from Control — nothing is locked in at creation. The index page's
+New Game modal offers a head start on clock/shot clock/periods(+count)/
+timeouts(+count) so you don't have to click through Control right after
+creating the game, but it's calling the exact same `*/config` endpoints
+Control uses, not a separate creation-time-only path.
 
 **PIG / HORSE (`pighorse.html`)**
 | Tab | Purpose |
