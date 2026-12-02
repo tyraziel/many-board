@@ -88,7 +88,9 @@
       flex-shrink: 0;
     }
 
+    .brand-wrap { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
     .brand { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .build-sha { font-size: 9px; color: var(--text-dimmer); font-family: monospace; letter-spacing: 0.5px; }
 
     .theme-select {
       background: var(--input-bg);
@@ -299,7 +301,10 @@
 </head>
 <body>
   <header>
-    <span class="brand">MANY BOARD</span>
+    <div class="brand-wrap">
+      <span class="brand">MANY BOARD</span>
+      <span class="build-sha" id="build-sha"></span>
+    </div>
     <select id="theme-select" class="theme-select" onchange="applyTheme(this.value)" style="margin-left:auto;width:150px" title="Switch theme">
       <option value="default">Default</option>
       <option value="stadium">Stadium</option>
@@ -421,6 +426,11 @@
       if (sel) sel.value = t;
     }
     (function() { applyTheme(localStorage.getItem('mbTheme') || 'default'); })();
+
+    fetch('/api/version').then(r => r.json()).then(d => {
+      const el = document.getElementById('build-sha');
+      if (el) el.textContent = d.sha;
+    }).catch(() => {});
 
     let allGames = [];
 
