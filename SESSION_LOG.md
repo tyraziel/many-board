@@ -57,11 +57,14 @@ until it's frozen.
 | 42 | try again | 04:15:08 | 27s | 3m 12s |
 | 43 | When I start a generic game, I should see all the options - clock enable/disabl… | 04:18:47 | 6m 50s | 10s |
 | 44 | yes | 04:25:46 | 3m 32s | 2m 15s |
-| 45 | if we go with dots for periods make them a lot larger and just below the time c… | 04:30:23 | 1m 40s | — |
+| 45 | if we go with dots for periods make them a lot larger and just below the time c… | 04:30:23 | 1m 58s | 1m 36s |
+| 46 | PR | 04:33:57 | 11s | 45s |
+| 47 | Merged, rebase please | 04:34:53 | 27s | 86h 39m ⏳ |
+| 48 | Reset shot clock should have another button for reset and continue - where it r… | 19:14:54 | 2m 19s | — |
 
-**Total turns:** 45
-**Total agent time:** 1h 32m
-**Total human think time:** 37m 41s
-**Average think time:** 1m 34s
-**Think-time outliers excluded (>15m):** 15
-**Tokens (input / output / cache write / cache read):** 2,295 / 837,965 / 7,323,855 / 561,718,069
+**Total turns:** 48
+**Total agent time:** 1h 35m
+**Total human think time:** 40m 2s
+**Average think time:** 1m 32s
+**Think-time outliers excluded (>15m):** 16
+**Tokens (input / output / cache write / cache read):** 2,403 / 855,499 / 9,048,351 / 605,641,438

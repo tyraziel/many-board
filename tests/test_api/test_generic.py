@@ -249,6 +249,41 @@ def test_shot_clock_reset(client: TestClient) -> None:
     assert resp.json()["shot_clock"] == 35
 
 
+def test_shot_clock_reset_start(client: TestClient) -> None:
+    game_id = _new_game(client)
+    client.patch(
+        f"/api/generic/games/{game_id}/shot-clock/default", json={"seconds": 24}
+    )
+    client.patch(f"/api/generic/games/{game_id}/shot-clock", json={"seconds": 5})
+    resp = client.patch(f"/api/generic/games/{game_id}/shot-clock/reset-start")
+    data = resp.json()
+    assert data["shot_clock"] == 24
+    assert data["shot_clock_running"] is True
+
+
+def test_shot_clock_reset_start_rejects_zero_default_down(client: TestClient) -> None:
+    game_id = _new_game(client)
+    client.patch(
+        f"/api/generic/games/{game_id}/shot-clock/default", json={"seconds": 0}
+    )
+    resp = client.patch(f"/api/generic/games/{game_id}/shot-clock/reset-start")
+    assert resp.status_code == 400
+
+
+def test_shot_clock_reset_start_allows_zero_default_up(client: TestClient) -> None:
+    game_id = _new_game(client)
+    client.patch(
+        f"/api/generic/games/{game_id}/shot-clock/config", json={"direction": "up"}
+    )
+    client.patch(
+        f"/api/generic/games/{game_id}/shot-clock/default", json={"seconds": 0}
+    )
+    resp = client.patch(f"/api/generic/games/{game_id}/shot-clock/reset-start")
+    data = resp.json()
+    assert data["shot_clock"] == 0
+    assert data["shot_clock_running"] is True
+
+
 # --- Periods ---
 
 

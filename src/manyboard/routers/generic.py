@@ -367,6 +367,22 @@ def reset_shot_clock(game_id: str, session: SessionDep) -> GenericGameRead:
     return _to_read(_save(game, session))
 
 
+@router.patch("/{game_id}/shot-clock/reset-start")
+def reset_start_shot_clock(game_id: str, session: SessionDep) -> GenericGameRead:
+    """Reset the shot clock to its configured default and start it running in
+    one step — e.g. after a rebound, instead of tapping Reset then Start."""
+    game = _get_game(game_id, session)
+    if (
+        game.shot_clock_direction == ClockDirection.DOWN
+        and game.shot_clock_default <= 0
+    ):
+        raise HTTPException(status_code=400, detail="Shot clock default is zero")
+    game.shot_clock = game.shot_clock_default
+    game.shot_clock_running = True
+    game.shot_clock_started_at = _now()
+    return _to_read(_save(game, session))
+
+
 @router.patch("/{game_id}/shot-clock/start")
 def start_shot_clock(game_id: str, session: SessionDep) -> GenericGameRead:
     """Start the shot clock from its current value."""
