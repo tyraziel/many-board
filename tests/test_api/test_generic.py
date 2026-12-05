@@ -223,6 +223,17 @@ def test_shot_clock_quick_set_preset(client: TestClient) -> None:
     assert resp.json()["shot_clock"] == 25
 
 
+def test_shot_clock_set_to_zero_stops_a_running_clock(client: TestClient) -> None:
+    """The "Clear" button is just this: set to 0, which already stops it."""
+    game_id = _new_game(client)
+    client.patch(f"/api/generic/games/{game_id}/shot-clock", json={"seconds": 10})
+    client.patch(f"/api/generic/games/{game_id}/shot-clock/start")
+    resp = client.patch(f"/api/generic/games/{game_id}/shot-clock", json={"seconds": 0})
+    data = resp.json()
+    assert data["shot_clock"] == 0
+    assert data["shot_clock_running"] is False
+
+
 def test_shot_clock_start_stop(client: TestClient) -> None:
     game_id = _new_game(client)
     client.patch(f"/api/generic/games/{game_id}/shot-clock", json={"seconds": 30})
