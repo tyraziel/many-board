@@ -251,6 +251,7 @@ the way PIG/HORSE's `word` is.
 | PATCH | `/{id}/shot-clock/config` | Same shape as the main clock, plus `show_on_display` |
 | PATCH | `/{id}/shot-clock` | Set to any value — not limited to the quick-set presets |
 | PATCH | `/{id}/shot-clock/start` \| `/stop` \| `/reset` \| `/default` | Same as the main clock |
+| PATCH | `/{id}/shot-clock/reset-start` | Reset to default and start in one step (e.g. after a rebound) |
 | PATCH | `/{id}/periods/config` | Toggle periods on/off, set `num_periods` (1-6), set `display` (`"text"`/`"dots"`) |
 | PATCH | `/{id}/period` | Jump directly to any period (operator picks, no auto-advance) |
 | PATCH | `/{id}/timeouts/config` | Toggle timeouts on/off, set `per_team` (1-4) — resets both teams' counts |
@@ -273,6 +274,13 @@ means it's tracked and usable at all (Control + its own fullscreen tab);
 show_on_display controls whether it also appears embedded in the main
 Display view. No equivalent exists for the main clock — only asked for on
 the shot clock.
+
+`/shot-clock/reset-start` exists only for the shot clock, same reasoning as
+`show_on_display` — it's the one that gets reset mid-possession constantly
+(after a rebound, a foul, etc.), where tapping Reset then Start every time is
+real friction the main clock doesn't have. Subject to the same down-counting
+floor protection as `/shot-clock/start`: rejects with 400 if direction is
+`"down"` and `shot_clock_default` is 0.
 
 `periods_display` (`"text"` default, or `"dots"`) mirrors baseball's
 `bso_style` convention — a display-style choice, not a feature toggle. Dots
