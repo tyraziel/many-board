@@ -554,11 +554,11 @@
         <button class="btn btn-toggle" id="shot-clock-show-btn" onclick="toggleShotClockShowOnDisplay()"></button>
       </div>
       <div class="ctrl-row">
+        <button class="btn-primary btn-clock-toggle" onclick="resetStartShotClock()">Reset &amp; Start</button>
         <button class="btn-primary btn-clock-toggle" id="shot-clock-toggle-btn" onclick="toggleShotClock()">Start</button>
       </div>
       <div class="ctrl-clock-display" id="c-shot-clock-display"></div>
       <div class="ctrl-row">
-        <button class="btn" onclick="resetStartShotClock()">Reset &amp; Start</button>
         <button class="btn" onclick="resetShotClock()">Reset</button>
         <button class="btn" onclick="clearShotClock()">Clear</button>
         <input id="shot-clock-set-input" class="ctrl-input" type="number" min="0" placeholder="sec">
