@@ -560,6 +560,7 @@
       <div class="ctrl-row">
         <button class="btn" onclick="resetShotClock()">Reset</button>
         <button class="btn-primary" onclick="resetStartShotClock()">Reset &amp; Start</button>
+        <button class="btn" onclick="clearShotClock()">Clear</button>
         <input id="shot-clock-set-input" class="ctrl-input" type="number" min="0" placeholder="sec">
         <button class="btn" onclick="setShotClockCustom()">Set</button>
       </div>
@@ -1053,6 +1054,7 @@
     async function toggleShotClock() { await api(state.shot_clock_running ? 'shot-clock/stop' : 'shot-clock/start'); }
     async function resetShotClock() { await api('shot-clock/reset'); }
     async function resetStartShotClock() { await api('shot-clock/reset-start'); }
+    async function clearShotClock() { await api('shot-clock', { seconds: 0 }); }
     async function setShotClockCustom() {
       const raw = document.getElementById('shot-clock-set-input').value;
       if (!raw.trim()) return;

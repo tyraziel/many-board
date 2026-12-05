@@ -282,6 +282,12 @@ real friction the main clock doesn't have. Subject to the same down-counting
 floor protection as `/shot-clock/start`: rejects with 400 if direction is
 `"down"` and `shot_clock_default` is 0.
 
+Control's "Clear" button has no dedicated endpoint — it's just the existing
+`PATCH /{id}/shot-clock` (set-to-any-value) called with `{"seconds": 0}`,
+which already stops the clock as part of that endpoint's normal behavior.
+A count-down clock cleared this way correctly shows the themed expired
+highlight for free, since it's the same codepath as any other value.
+
 `periods_display` (`"text"` default, or `"dots"`) mirrors baseball's
 `bso_style` convention — a display-style choice, not a feature toggle. Dots
 mode reuses the same visual language as the timeout dots (outlined = not
