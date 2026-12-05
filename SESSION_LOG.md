@@ -68,11 +68,12 @@ until it's frozen.
 | 53 | But then the browser would register that it took the horn/buzzer signal and wou… | 19:44:17 | 41s | 4s |
 | 54 | Just like a horn active or not, and the failsafe on the browser would be after… | 19:45:02 | 32s | 58s |
 | 55 | Main clock hitting zero or for count up the clock's max value. Same for shot cl… | 19:46:33 | 1m 52s | 29s |
-| 56 | The button for shot clock reset & start is way too small and should be to the l… | 19:48:50 | 1m 28s | — |
+| 56 | The button for shot clock reset & start is way too small and should be to the l… | 19:48:50 | 1m 28s | 15s |
+| 57 | No "reset & start" should be to the left of the bigger start button for shot cl… | 19:52:11 | 1m 8s | — |
 
-**Total turns:** 56
-**Total agent time:** 1h 44m
-**Total human think time:** 43m 45s
+**Total turns:** 57
+**Total agent time:** 1h 45m
+**Total human think time:** 45m 21s
 **Average think time:** 1m 20s
 **Think-time outliers excluded (>15m):** 17
-**Tokens (input / output / cache write / cache read):** 2,577 / 934,761 / 9,149,857 / 682,898,966
+**Tokens (input / output / cache write / cache read):** 2,623 / 943,979 / 9,166,737 / 704,232,223
